@@ -25,6 +25,21 @@
 
 The single-game absolute errors equal the magnitudes shown; a cohort MAE or mean/median *error* is not available from one game.
 
+## Halftime sportsbook versus model versus finish
+
+All listed prices are from the user-provided halftime screenshots. Their capture timestamp and book are unverified; odds may have changed or been suspended before execution. Market numbers are **full-game** lines; H2 amounts below are arithmetic remaining points at halftime, not separately quoted second-half wagers.
+
+| Full-game metric | Halftime sportsbook line | Implied H2 from 59–50 | Research simulation mean | Actual full game | Market line minus actual | Model mean minus market |
+|---|---:|---:|---:|---:|---:|---:|
+| Total points | 220.5 | 111.5 more combined | 219.81 | 208 | +12.5 | -0.69 |
+| LAC team points | 112.5 | 53.5 more | 116.71 | 103 | +9.5 | +4.21 |
+| GSW team points | 107.5 | 57.5 more | 103.10 | 105 | +2.5 | -4.40 |
+| LAC final margin | +5.5 (LAC -5.5) | LAC H2 -3.5 / GSW H2 +3.5 | +13.61 | -2 | +7.5 | +8.11 |
+
+The actual H2 was **LAC 44, GSW 55, total 99, LAC margin -11**. Both the book's full-game total line and the research mean overshot the final total. The model's biggest miss was LAC: it projected 4.21 more points than the team-total line and 13.71 more than LAC scored. The Warriors side of the model missed by only 1.90 points.
+
+Prices at the screenshot: game total O/U 220.5 -115/-115; LAC team O/U 112.5 -115/-115; GSW team O/U 107.5 -105/-125; LAC -5.5 / GSW +5.5 -115/-115; ML LAC -210 / GSW +165. The two displayed team totals sum to 220.0, while the game total is 220.5; that half-point difference is normal market line spacing, not a reconciliation error. Do not infer H2 quoted prices from these full-game quotes.
+
 ## Snapshot line grading — hypothetical only, no recorded wagers
 
 | Screenshot market | Result | Winning side | Research simulation probability for listed over/cover | Single-event Brier component |
