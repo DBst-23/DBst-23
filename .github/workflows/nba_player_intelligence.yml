@@ -1,0 +1,84 @@
+name: NBA Player Intelligence
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Extract Paul George pregame L10
+        env:
+          APISPORTS_BASKETBALL_KEY: ${{ secrets.APISPORTS_BASKETBALL_KEY }}
+        run: |
+          python - <<'PY'
+          import os,json,statistics,unicodedata
+          from urllib.request import Request,urlopen
+          from urllib.parse import urlencode
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          from pathlib import Path
+          calls=0
+          season="2026-2027"
+          def get(path,params):
+              global calls
+              calls+=1
+              if calls>6: raise RuntimeError("Request cap reached")
+              with urlopen(Request("https://v1.basketball.api-sports.io"+path+"?"+urlencode(params),headers={"x-apisports-key":os.environ["APISPORTS_BASKETBALL_KEY"]}),timeout=25) as r:
+                  p=json.load(r)
+              if p.get("errors"): raise RuntimeError("API error: "+str(p["errors"]))
+              if not isinstance(p.get("response"),list): raise RuntimeError("Invalid response")
+              return p["response"]
+          players=get("/players",{"search":"Paul George"})
+          matches=[p for p in players if str(p.get("name","")).strip().casefold()=="paul george"]
+          if len(matches)!=1: raise RuntimeError("Player identity ambiguous or missing: "+str([(p.get("id"),p.get("name")) for p in players]))
+          pid=matches[0]["id"]
+          games=get("/games",{"league":12,"season":season})
+          if not games: raise RuntimeError("No current season games")
+          stats=get("/games/statistics/players",{"player":pid,"season":season})
+          lookup={g["id"]:g for g in games}
+          rows={}
+          for s in stats:
+              if s.get("player",{}).get("id")!=pid: continue
+              gid=s.get("game",{}).get("id")
+              g=lookup.get(gid)
+              if not g or g.get("status",{}).get("short") not in ("FT","AOT"): continue
+              dt=datetime.fromisoformat(g["date"].replace("Z","+00:00"))
+              if dt.tzinfo is None: raise RuntimeError("Missing timezone")
+              if dt.astimezone(ZoneInfo("America/New_York")).date().isoformat()>="2026-12-08": continue
+              m=s.get("minutes")
+              if m is None: continue
+              if isinstance(m,str) and ":" in m:
+                  a,b=m.split(":"); mins=int(a)+int(b)/60
+              else: mins=float(m)
+              if mins<=0: continue
+              teams=g.get("teams",{})
+              team=s.get("team",{}).get("id")
+              side=next((k for k in ("home","away") if teams.get(k,{}).get("id")==team),None)
+              if side is None: raise RuntimeError("Team mismatch")
+              row={"game_id":gid,"date":dt.isoformat(),"team":teams[side].get("name"),"opponent":teams["away" if side=="home" else "home"].get("name"),"MIN":round(mins,4),"PTS":s.get("points"),"REB":(s.get("rebounds") or {}).get("total"),"AST":s.get("assists"),"TO":s.get("turnovers")}
+              for field,prefix in [("field_goals","FG"),("threepoint_goals","3P"),("freethrows_goals","FT")]:
+                  v=s.get(field) or {}
+                  row[prefix+"M"]=v.get("total")
+                  row[prefix+"A"]=v.get("attempts")
+              if gid in rows and rows[gid]!=row: raise RuntimeError("Conflicting duplicate game")
+              rows[gid]=row
+          ordered=sorted(rows.values(),key=lambda x:datetime.fromisoformat(x["date"]),reverse=True)
+          if len(ordered)<10: raise RuntimeError(f"Only {len(ordered)} eligible games; L10 incomplete")
+          last=ordered[:10]
+          summary={}
+          for k in ("MIN","PTS","REB","AST","FGM","FGA","3PM","3PA","FTM","FTA","TO"):
+              v=[r[k] for r in last if isinstance(r[k],(int,float))]
+              summary[k]={"n":len(v),"mean":statistics.mean(v) if v else None,"median":statistics.median(v) if v else None}
+          out={"source":"API-Basketball","season":season,"cutoff_exclusive_et":"2026-12-08","player_id":pid,"player":"Paul George","requests":calls,"eligible_games":len(ordered),"last10":last,"summary":summary}
+          Path("player_l10.json").write_text(json.dumps(out,indent=2))
+          print(json.dumps(out,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paul-george-l10
+          path: player_l10.json
