@@ -93,51 +93,63 @@ jobs:
               rows[gid]=row
           def normalize(row):
               r=dict(row)
-              keys=("PTS","FGM","FGA","3PM","3PA","FTM","FTA","REB","AST")
-              if any(type(r.get(k)) is not int or r[k]<0 for k in keys):
-                  raise RuntimeError(f"Missing or invalid required count in game {r['game_id']}")
-              m,a,t,u,f,b=(r[k] for k in ("FGM","FGA","3PM","3PA","FTM","FTA"))
-              if not (m<=a and t<=u and f<=b):
-                  raise RuntimeError("Invalid made/attempted counts")
-              total=(t<=m and u<=a and m-t<=a-u and r["PTS"]==2*m+t+f)
-              split=(r["PTS"]==2*m+3*t+f)
-              if not (total or split):
-                  raise RuntimeError(f"Scoring identity failed for game {r['game_id']}")
-              r["raw_field_goals"]={"made":m,"attempts":a}
-              r["fg_mapping"]="total" if total and not split else "two_point" if split and not total else "ambiguous"
+              r["validation_errors"]=[]
+              for k in ("PTS","REB","AST","OREB","DREB","TO"):
+                  if type(r.get(k)) is not int or r[k]<0:
+                      r[k]=None
+              if r["OREB"] is not None and r["DREB"] is not None and r["REB"] is not None and r["OREB"]+r["DREB"]!=r["REB"]:
+                  r["validation_errors"].append("rebound_identity")
+                  r["OREB"]=r["DREB"]=r["REB"]=None
+              r["RA"]=r["REB"]+r["AST"] if r["REB"] is not None and r["AST"] is not None else None
+              r["PRA"]=r["PTS"]+r["RA"] if r["PTS"] is not None and r["RA"] is not None else None
+              keys=("FGM","FGA","3PM","3PA","FTM","FTA")
+              r["raw_shooting"]={k:r.get(k) for k in keys}
+              r["fg_mapping"]="unresolved"
+              if all(type(r.get(k)) is int and r[k]>=0 for k in keys) and r["PTS"] is not None:
+                  m,a,t,u,f,b=(r[k] for k in keys)
+                  valid=m<=a and t<=u and f<=b
+                  total=valid and t<=m and u<=a and m-t<=a-u and r["PTS"]==2*m+t+f
+                  split=valid and r["PTS"]==2*m+3*t+f
+                  if total != split:
+                      r["fg_mapping"]="total" if total else "two_point"
               return r
           def normalize_window(raw):
               result=[normalize(r) for r in raw]
-              modes={r["fg_mapping"] for r in result if r["fg_mapping"]!="ambiguous"}
-              if len(modes)!=1:
-                  raise RuntimeError(f"Unresolved or mixed field goal semantics: {modes}")
-              mode=next(iter(modes))
+              modes={r["fg_mapping"] for r in result if r["fg_mapping"]!="unresolved"}
               for r in result:
-                  r["fg_mapping"]=mode
-                  if mode=="two_point":
-                      r["FGM"]+=r["3PM"]
-                      r["FGA"]+=r["3PA"]
-                  r["2PM"]=r["FGM"]-r["3PM"]
-                  r["2PA"]=r["FGA"]-r["3PA"]
-                  if not (0<=r["2PM"]<=r["2PA"] and r["FGM"]<=r["FGA"] and r["PTS"]==2*r["FGM"]+r["3PM"]+r["FTM"]):
-                      raise RuntimeError("Normalized scoring validation failed")
-                  if r["OREB"] is not None and r["DREB"] is not None and r["OREB"]+r["DREB"]!=r["REB"]:
-                      raise RuntimeError("Rebound identity failed")
-                  r["RA"]=r["REB"]+r["AST"]
-                  r["PRA"]=r["PTS"]+r["RA"]
+                  if len(modes)!=1 or r["fg_mapping"]=="unresolved":
+                      r["validation_errors"].append("shooting_mapping_unresolved")
+                      for k in ("FGM","FGA","2PM","2PA","3PM","3PA","FTM","FTA"):
+                          r[k]=None
+                      r["fg_mapping"]="quarantined"
+                      print("QUARANTINE",r["game_id"],json.dumps({"PTS":r["PTS"],"raw_shooting":r["raw_shooting"],"errors":r["validation_errors"]}))
+                  else:
+                      if r["fg_mapping"]=="two_point":
+                          r["FGM"]+=r["3PM"]
+                          r["FGA"]+=r["3PA"]
+                      r["2PM"]=r["FGM"]-r["3PM"]
+                      r["2PA"]=r["FGA"]-r["3PA"]
+                      if not (0<=r["2PM"]<=r["2PA"] and r["FGM"]<=r["FGA"] and r["PTS"]==2*r["FGM"]+r["3PM"]+r["FTM"]):
+                          raise RuntimeError("Normalized scoring validation failed")
               return result
           ordered=sorted(rows.values(),key=lambda x:datetime.fromisoformat(x["date"]),reverse=True)
           if len(ordered)<10: raise RuntimeError(f"Only {len(ordered)} eligible games; L10 incomplete")
-          last=normalize_window(ordered[:10])
+          raw=ordered[:10]
+          Path("raw_player_l10.json").write_text(json.dumps(raw,indent=2))
+          print("RAW L10",json.dumps(raw))
+          last=normalize_window(raw)
           summary={}
           for k in ("MIN","PTS","REB","OREB","DREB","AST","RA","PRA","FGM","FGA","2PM","2PA","3PM","3PA","FTM","FTA","TO"):
               v=[r[k] for r in last if isinstance(r[k],(int,float))]
               summary[k]={"n":len(v),"mean":statistics.mean(v) if v else None,"median":statistics.median(v) if v else None,"sd":statistics.stdev(v) if len(v)>1 else None}
-          out={"source":"API-Basketball","season":season,"cutoff_exclusive_et":"2026-12-08","player_id":pid,"player":target,"requests":calls,"eligible_games":len(ordered),"normalization_version":"1.0.2","raw_last10":ordered[:10],"last10":last,"summary":summary}
+          out={"source":"API-Basketball","season":season,"cutoff_exclusive_et":"2026-12-08","player_id":pid,"player":target,"requests":calls,"eligible_games":len(ordered),"normalization_version":"1.0.3","shooting_model_ready":all(not r["validation_errors"] for r in last),"core_counts_source_verified":False,"raw_last10":ordered[:10],"last10":last,"summary":summary}
           Path("player_l10.json").write_text(json.dumps(out,indent=2))
           print(json.dumps(out,indent=2))
           PY
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: player-l10-${{ inputs.player }}
-          path: player_l10.json
+          path: |
+            player_l10.json
+            raw_player_l10.json
