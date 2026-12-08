@@ -63,34 +63,85 @@ jobs:
           stats=get("/games/statistics/players",{"player":pid,"season":season})
           lookup={g["id"]:g for g in games}
           rows={}
-          for s in stats:
-              if s.get("player",{}).get("id")!=pid: continue
-              gid=s.get("game",{}).get("id")
-              g=lookup.get(gid)
-              if not g or g.get("status",{}).get("short") not in ("FT","AOT"): continue
+          expected_team={"Dyson Daniels":"Atlanta Hawks","Paul George":"Boston Celtics"}[target]
+          audit=[]
+          def ingest(records):
+              for s in records:
+                  if s.get("player",{}).get("id")!=pid: continue
+                  gid=s.get("game",{}).get("id")
+                  g=lookup.get(gid)
+                  if not g or g.get("status",{}).get("short") not in ("FT","AOT"): continue
+                  dt=datetime.fromisoformat(g["date"].replace("Z","+00:00"))
+                  if dt.tzinfo is None: raise RuntimeError("Missing timezone")
+                  if dt.astimezone(ZoneInfo("America/New_York")).date().isoformat()>="2026-12-08": continue
+                  m=s.get("minutes")
+                  if m is None: continue
+                  if isinstance(m,str) and ":" in m:
+                      a,b=m.split(":"); mins=int(a)+int(b)/60
+                  else: mins=float(m)
+                  if mins<=0: continue
+                  teams=g.get("teams",{})
+                  team=s.get("team",{}).get("id")
+                  side=next((k for k in ("home","away") if teams.get(k,{}).get("id")==team),None)
+                  if side is None: raise RuntimeError("Team mismatch")
+                  row={"game_id":gid,"date":dt.isoformat(),"team":teams[side].get("name"),"opponent":teams["away" if side=="home" else "home"].get("name"),"MIN":round(mins,4),"PTS":s.get("points"),"REB":(s.get("rebounds") or {}).get("total"),"AST":s.get("assists"),"TO":s.get("turnovers")}
+                  rb=s.get("rebounds") or {}
+                  row["OREB"]=rb.get("offence",rb.get("offense",rb.get("offensive")))
+                  row["DREB"]=rb.get("defence",rb.get("defense",rb.get("defensive")))
+                  for field,prefix in [("field_goals","FG"),("threepoint_goals","3P"),("freethrows_goals","FT")]:
+                      v=s.get(field) or {}
+                      row[prefix+"M"]=v.get("total")
+                      row[prefix+"A"]=v.get("attempts")
+                  if gid in rows and rows[gid]!=row: raise RuntimeError("Conflicting duplicate game")
+                  rows[gid]=row
+          ingest(stats)
+          def game_dt(g):
               dt=datetime.fromisoformat(g["date"].replace("Z","+00:00"))
               if dt.tzinfo is None: raise RuntimeError("Missing timezone")
-              if dt.astimezone(ZoneInfo("America/New_York")).date().isoformat()>="2026-12-08": continue
-              m=s.get("minutes")
-              if m is None: continue
-              if isinstance(m,str) and ":" in m:
-                  a,b=m.split(":"); mins=int(a)+int(b)/60
-              else: mins=float(m)
-              if mins<=0: continue
-              teams=g.get("teams",{})
-              team=s.get("team",{}).get("id")
-              side=next((k for k in ("home","away") if teams.get(k,{}).get("id")==team),None)
-              if side is None: raise RuntimeError("Team mismatch")
-              row={"game_id":gid,"date":dt.isoformat(),"team":teams[side].get("name"),"opponent":teams["away" if side=="home" else "home"].get("name"),"MIN":round(mins,4),"PTS":s.get("points"),"REB":(s.get("rebounds") or {}).get("total"),"AST":s.get("assists"),"TO":s.get("turnovers")}
-              rb=s.get("rebounds") or {}
-              row["OREB"]=rb.get("offence",rb.get("offense",rb.get("offensive")))
-              row["DREB"]=rb.get("defence",rb.get("defense",rb.get("defensive")))
-              for field,prefix in [("field_goals","FG"),("threepoint_goals","3P"),("freethrows_goals","FT")]:
-                  v=s.get(field) or {}
-                  row[prefix+"M"]=v.get("total")
-                  row[prefix+"A"]=v.get("attempts")
-              if gid in rows and rows[gid]!=row: raise RuntimeError("Conflicting duplicate game")
-              rows[gid]=row
+              return dt
+          schedule=[g for g in games if any(g.get("teams",{}).get(side,{}).get("name")==expected_team for side in ("home","away")) and g.get("status",{}).get("short") in ("FT","AOT") and game_dt(g).astimezone(ZoneInfo("America/New_York")).date().isoformat()<"2026-12-08"]
+          schedule.sort(key=game_dt,reverse=True)
+          if not schedule or len({g["id"] for g in schedule})!=len(schedule):
+              raise RuntimeError("Missing or duplicate team schedule")
+          # Walk newest to oldest; never skip unresolved participation.
+          selected=[]
+          for g in schedule:
+              gid=g["id"]
+              entry={"game_id":gid,"date":game_dt(g).isoformat(),"teams":g["teams"],"status":"unresolved"}
+              audit.append(entry)
+              if gid not in rows:
+                  if calls>=6:
+                      entry["reason"]="request_cap"
+                      break
+                  try:
+                      records=get("/games/statistics/players",{"game":gid})
+                      Path(f"raw_game_{gid}.json").write_text(json.dumps(records,indent=2))
+                      matching=[s for s in records if s.get("player",{}).get("id")==pid]
+                      if len(matching)==1:
+                          ingest(matching)
+                          entry["source"]="game_endpoint"
+                      elif not matching:
+                          entry["reason"]="player_absent_not_confirmed_dnp"
+                      else:
+                          entry["reason"]="duplicate_player_records"
+                  except Exception as exc:
+                      entry["reason"]=type(exc).__name__
+                  if gid not in rows:
+                      entry.setdefault("reason","no_positive_minutes_or_unmatched_record")
+                      break
+              if rows[gid]["team"]!=expected_team:
+                  entry["reason"]="team_mismatch"
+                  break
+              entry["status"]="played"
+              entry.setdefault("source","player_endpoint")
+              selected.append(rows[gid])
+              if len(selected)==10: break
+          coverage={"player":target,"team":expected_team,"cutoff_exclusive_et":"2026-12-08","request_count":calls,"schedule_games":len(schedule),"schedule_latest":schedule[0]["date"],"audit":audit,"selected_count":len(selected),"provider_coverage_complete":len(selected)==10,"independently_verified":False,"schedule":[{"game_id":g["id"],"date":g["date"],"teams":g["teams"]} for g in schedule]}
+          Path("coverage_audit.json").write_text(json.dumps(coverage,indent=2))
+          print("COVERAGE AUDIT",json.dumps(coverage))
+          Path("raw_player_l10.json").write_text(json.dumps(selected,indent=2))
+          if len(selected)!=10:
+              raise RuntimeError("Coverage incomplete; inspect audit before modeling")
           def normalize(row):
               r=dict(row)
               r["validation_errors"]=[]
@@ -132,7 +183,7 @@ jobs:
                       if not (0<=r["2PM"]<=r["2PA"] and r["FGM"]<=r["FGA"] and r["PTS"]==2*r["FGM"]+r["3PM"]+r["FTM"]):
                           raise RuntimeError("Normalized scoring validation failed")
               return result
-          ordered=sorted(rows.values(),key=lambda x:datetime.fromisoformat(x["date"]),reverse=True)
+          ordered=selected
           if len(ordered)<10: raise RuntimeError(f"Only {len(ordered)} eligible games; L10 incomplete")
           raw=ordered[:10]
           Path("raw_player_l10.json").write_text(json.dumps(raw,indent=2))
@@ -142,7 +193,7 @@ jobs:
           for k in ("MIN","PTS","REB","OREB","DREB","AST","RA","PRA","FGM","FGA","2PM","2PA","3PM","3PA","FTM","FTA","TO"):
               v=[r[k] for r in last if isinstance(r[k],(int,float))]
               summary[k]={"n":len(v),"mean":statistics.mean(v) if v else None,"median":statistics.median(v) if v else None,"sd":statistics.stdev(v) if len(v)>1 else None}
-          out={"source":"API-Basketball","season":season,"cutoff_exclusive_et":"2026-12-08","player_id":pid,"player":target,"requests":calls,"eligible_games":len(ordered),"normalization_version":"1.0.3","shooting_model_ready":all(not r["validation_errors"] for r in last),"core_counts_source_verified":False,"raw_last10":ordered[:10],"last10":last,"summary":summary}
+          out={"source":"API-Basketball","season":season,"cutoff_exclusive_et":"2026-12-08","player_id":pid,"player":target,"requests":calls,"eligible_games":len(ordered),"normalization_version":"1.0.4","coverage":coverage,"shooting_model_ready":all(not r["validation_errors"] for r in last),"core_counts_source_verified":False,"raw_last10":ordered[:10],"last10":last,"summary":summary}
           Path("player_l10.json").write_text(json.dumps(out,indent=2))
           print(json.dumps(out,indent=2))
           PY
@@ -153,3 +204,5 @@ jobs:
           path: |
             player_l10.json
             raw_player_l10.json
+            coverage_audit.json
+            raw_game_*.json
