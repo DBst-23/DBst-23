@@ -1,6 +1,15 @@
 name: NBA Player Intelligence
 on:
   workflow_dispatch:
+    inputs:
+      player:
+        description: Player to extract
+        type: choice
+        options:
+          - Dyson Daniels
+          - Paul George
+        default: Dyson Daniels
+        required: true
 permissions:
   contents: read
 jobs:
@@ -11,8 +20,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Extract Paul George pregame L10
+      - name: Extract and validate player pregame L10
         env:
+          TARGET_PLAYER: ${{ inputs.player }}
           APISPORTS_BASKETBALL_KEY: ${{ secrets.APISPORTS_BASKETBALL_KEY }}
         run: |
           python - <<'PY'
@@ -22,6 +32,7 @@ jobs:
           from datetime import datetime
           from zoneinfo import ZoneInfo
           from pathlib import Path
+          target=os.environ["TARGET_PLAYER"]
           calls=0
           season="2026-2027"
           def get(path,params):
@@ -37,16 +48,16 @@ jobs:
           def canonical(name):
               return " ".join(str(name or "").replace(","," ").casefold().split())
           matches={}
-          for query in ("George","Paul George","Paul"):
+          for query in (target.split()[-1],target,target.split()[0]):
               players=get("/players",{"search":query})
               print(f"Player search {query!r}: {len(players)} rows")
               for p in players:
-                  if canonical(p.get("name")) in ("paul george","george paul"):
+                  if canonical(p.get("name")) in (canonical(target),canonical(" ".join(reversed(target.split())))):
                       matches[p["id"]]=p
               if len(matches)==1: break
           if len(matches)!=1: raise RuntimeError("Player identity unresolved: "+str([(p.get("id"),p.get("name")) for p in matches.values()]))
           pid=next(iter(matches))
-          print(f"Resolved Paul George: provider player ID {pid}")
+          print(f"Resolved {target}: provider player ID {pid}")
           games=get("/games",{"league":12,"season":season})
           if not games: raise RuntimeError("No current season games")
           stats=get("/games/statistics/players",{"player":pid,"season":season})
@@ -71,24 +82,62 @@ jobs:
               side=next((k for k in ("home","away") if teams.get(k,{}).get("id")==team),None)
               if side is None: raise RuntimeError("Team mismatch")
               row={"game_id":gid,"date":dt.isoformat(),"team":teams[side].get("name"),"opponent":teams["away" if side=="home" else "home"].get("name"),"MIN":round(mins,4),"PTS":s.get("points"),"REB":(s.get("rebounds") or {}).get("total"),"AST":s.get("assists"),"TO":s.get("turnovers")}
+              rb=s.get("rebounds") or {}
+              row["OREB"]=rb.get("offence",rb.get("offense",rb.get("offensive")))
+              row["DREB"]=rb.get("defence",rb.get("defense",rb.get("defensive")))
               for field,prefix in [("field_goals","FG"),("threepoint_goals","3P"),("freethrows_goals","FT")]:
                   v=s.get(field) or {}
                   row[prefix+"M"]=v.get("total")
                   row[prefix+"A"]=v.get("attempts")
               if gid in rows and rows[gid]!=row: raise RuntimeError("Conflicting duplicate game")
               rows[gid]=row
+          def normalize(row):
+              r=dict(row)
+              keys=("PTS","FGM","FGA","3PM","3PA","FTM","FTA","REB","AST")
+              if any(type(r.get(k)) is not int or r[k]<0 for k in keys):
+                  raise RuntimeError(f"Missing or invalid required count in game {r['game_id']}")
+              m,a,t,u,f,b=(r[k] for k in ("FGM","FGA","3PM","3PA","FTM","FTA"))
+              if not (m<=a and t<=u and f<=b):
+                  raise RuntimeError("Invalid made/attempted counts")
+              total=(t<=m and u<=a and m-t<=a-u and r["PTS"]==2*m+t+f)
+              split=(r["PTS"]==2*m+3*t+f)
+              if not (total or split):
+                  raise RuntimeError(f"Scoring identity failed for game {r['game_id']}")
+              r["raw_field_goals"]={"made":m,"attempts":a}
+              r["fg_mapping"]="total" if total and not split else "two_point" if split and not total else "ambiguous"
+              return r
+          def normalize_window(raw):
+              result=[normalize(r) for r in raw]
+              modes={r["fg_mapping"] for r in result if r["fg_mapping"]!="ambiguous"}
+              if len(modes)!=1:
+                  raise RuntimeError(f"Unresolved or mixed field goal semantics: {modes}")
+              mode=next(iter(modes))
+              for r in result:
+                  r["fg_mapping"]=mode
+                  if mode=="two_point":
+                      r["FGM"]+=r["3PM"]
+                      r["FGA"]+=r["3PA"]
+                  r["2PM"]=r["FGM"]-r["3PM"]
+                  r["2PA"]=r["FGA"]-r["3PA"]
+                  if not (0<=r["2PM"]<=r["2PA"] and r["FGM"]<=r["FGA"] and r["PTS"]==2*r["FGM"]+r["3PM"]+r["FTM"]):
+                      raise RuntimeError("Normalized scoring validation failed")
+                  if r["OREB"] is not None and r["DREB"] is not None and r["OREB"]+r["DREB"]!=r["REB"]:
+                      raise RuntimeError("Rebound identity failed")
+                  r["RA"]=r["REB"]+r["AST"]
+                  r["PRA"]=r["PTS"]+r["RA"]
+              return result
           ordered=sorted(rows.values(),key=lambda x:datetime.fromisoformat(x["date"]),reverse=True)
           if len(ordered)<10: raise RuntimeError(f"Only {len(ordered)} eligible games; L10 incomplete")
-          last=ordered[:10]
+          last=normalize_window(ordered[:10])
           summary={}
-          for k in ("MIN","PTS","REB","AST","FGM","FGA","3PM","3PA","FTM","FTA","TO"):
+          for k in ("MIN","PTS","REB","OREB","DREB","AST","RA","PRA","FGM","FGA","2PM","2PA","3PM","3PA","FTM","FTA","TO"):
               v=[r[k] for r in last if isinstance(r[k],(int,float))]
-              summary[k]={"n":len(v),"mean":statistics.mean(v) if v else None,"median":statistics.median(v) if v else None}
-          out={"source":"API-Basketball","season":season,"cutoff_exclusive_et":"2026-12-08","player_id":pid,"player":"Paul George","requests":calls,"eligible_games":len(ordered),"last10":last,"summary":summary}
+              summary[k]={"n":len(v),"mean":statistics.mean(v) if v else None,"median":statistics.median(v) if v else None,"sd":statistics.stdev(v) if len(v)>1 else None}
+          out={"source":"API-Basketball","season":season,"cutoff_exclusive_et":"2026-12-08","player_id":pid,"player":target,"requests":calls,"eligible_games":len(ordered),"normalization_version":"1.0.2","raw_last10":ordered[:10],"last10":last,"summary":summary}
           Path("player_l10.json").write_text(json.dumps(out,indent=2))
           print(json.dumps(out,indent=2))
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: paul-george-l10
+          name: player-l10-${{ inputs.player }}
           path: player_l10.json
