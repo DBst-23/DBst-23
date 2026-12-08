@@ -32,11 +32,21 @@ jobs:
                   p=json.load(r)
               if p.get("errors"): raise RuntimeError("API error: "+str(p["errors"]))
               if not isinstance(p.get("response"),list): raise RuntimeError("Invalid response")
+              print(f"API {path}: {len(p['response'])} rows")
               return p["response"]
-          players=get("/players",{"search":"Paul George"})
-          matches=[p for p in players if str(p.get("name","")).strip().casefold()=="paul george"]
-          if len(matches)!=1: raise RuntimeError("Player identity ambiguous or missing: "+str([(p.get("id"),p.get("name")) for p in players]))
-          pid=matches[0]["id"]
+          def canonical(name):
+              return " ".join(str(name or "").replace(","," ").casefold().split())
+          matches={}
+          for query in ("George","Paul George","Paul"):
+              players=get("/players",{"search":query})
+              print(f"Player search {query!r}: {len(players)} rows")
+              for p in players:
+                  if canonical(p.get("name")) in ("paul george","george paul"):
+                      matches[p["id"]]=p
+              if len(matches)==1: break
+          if len(matches)!=1: raise RuntimeError("Player identity unresolved: "+str([(p.get("id"),p.get("name")) for p in matches.values()]))
+          pid=next(iter(matches))
+          print(f"Resolved Paul George: provider player ID {pid}")
           games=get("/games",{"league":12,"season":season})
           if not games: raise RuntimeError("No current season games")
           stats=get("/games/statistics/players",{"player":pid,"season":season})
