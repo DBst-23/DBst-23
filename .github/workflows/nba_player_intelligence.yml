@@ -51,12 +51,22 @@ jobs:
               return p["response"]
           def canonical(name):
               return " ".join("".join(ch for ch in unicodedata.normalize("NFKD",str(name or "")) if not unicodedata.combining(ch)).replace(","," ").replace(".","").casefold().split())
+          def name_key(name):
+              return tuple(sorted(t for t in canonical(name).split() if t not in ("jr","junior")))
+          assert name_key("Carter Jr., Wendell")==name_key("Wendell Carter Jr.")
+          assert name_key("Carter, Wendell Jr.")==name_key("Wendell Carter Jr.")
+          assert name_key("Vucevic Nikola")==name_key("Nikola Vučević")
           matches={}
-          for query in (("Carter","Wendell","Wendell Carter") if target=="Wendell Carter Jr." else ("Vucevic","Nikola","Vučević") if target=="Nikola Vučević" else (target.split()[-1],target,target.split()[0])):
+          search_audit=[]
+          queries=("Wendell","Carter") if target=="Wendell Carter Jr." else ("Vucevic","Nikola","Vučević") if target=="Nikola Vučević" else (target.split()[-1],target,target.split()[0])
+          for query in queries:
               players=get("/players",{"search":query})
-              print(f"Player search {query!r}: {len(players)} rows")
+              candidates=[{"id":p.get("id"),"name":p.get("name")} for p in players]
+              search_audit.append({"query":query,"candidates":candidates})
+              Path("player_identity_audit.json").write_text(json.dumps(search_audit,indent=2))
+              print("IDENTITY CANDIDATES",json.dumps(candidates))
               for p in players:
-                  if canonical(p.get("name")).removesuffix(" jr") in (canonical(target).removesuffix(" jr"),canonical(" ".join(reversed(target.split())))):
+                  if p.get("id") is not None and name_key(p.get("name"))==name_key(target):
                       matches[p["id"]]=p
               if len(matches)==1: break
           if len(matches)!=1: raise RuntimeError("Player identity unresolved: "+str([(p.get("id"),p.get("name")) for p in matches.values()]))
@@ -210,4 +220,5 @@ jobs:
             player_l10.json
             raw_player_l10.json
             coverage_audit.json
+            player_identity_audit.json
             raw_game_*.json
