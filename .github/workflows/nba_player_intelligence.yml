@@ -8,6 +8,9 @@ on:
         options:
           - Dyson Daniels
           - Paul George
+          - Wendell Carter Jr.
+          - Goga Bitadze
+          - Nikola Vučević
         default: Dyson Daniels
         required: true
 permissions:
@@ -33,6 +36,7 @@ jobs:
           from zoneinfo import ZoneInfo
           from pathlib import Path
           target=os.environ["TARGET_PLAYER"]
+          cutoff="2026-12-10" if target in ("Wendell Carter Jr.","Goga Bitadze","Nikola Vučević") else "2026-12-08"
           calls=0
           season="2026-2027"
           def get(path,params):
@@ -46,13 +50,13 @@ jobs:
               print(f"API {path}: {len(p['response'])} rows")
               return p["response"]
           def canonical(name):
-              return " ".join(str(name or "").replace(","," ").casefold().split())
+              return " ".join("".join(ch for ch in unicodedata.normalize("NFKD",str(name or "")) if not unicodedata.combining(ch)).replace(","," ").replace(".","").casefold().split())
           matches={}
-          for query in (target.split()[-1],target,target.split()[0]):
+          for query in (("Carter","Wendell","Wendell Carter") if target=="Wendell Carter Jr." else ("Vucevic","Nikola","Vučević") if target=="Nikola Vučević" else (target.split()[-1],target,target.split()[0])):
               players=get("/players",{"search":query})
               print(f"Player search {query!r}: {len(players)} rows")
               for p in players:
-                  if canonical(p.get("name")) in (canonical(target),canonical(" ".join(reversed(target.split())))):
+                  if canonical(p.get("name")).removesuffix(" jr") in (canonical(target).removesuffix(" jr"),canonical(" ".join(reversed(target.split())))):
                       matches[p["id"]]=p
               if len(matches)==1: break
           if len(matches)!=1: raise RuntimeError("Player identity unresolved: "+str([(p.get("id"),p.get("name")) for p in matches.values()]))
@@ -63,7 +67,7 @@ jobs:
           stats=get("/games/statistics/players",{"player":pid,"season":season})
           lookup={g["id"]:g for g in games}
           rows={}
-          expected_team={"Dyson Daniels":"Atlanta Hawks","Paul George":"Boston Celtics"}[target]
+          expected_team={"Dyson Daniels":"Atlanta Hawks","Paul George":"Boston Celtics","Wendell Carter Jr.":"Orlando Magic","Goga Bitadze":"Orlando Magic","Nikola Vučević":"Orlando Magic"}[target]
           audit=[]
           def ingest(records):
               for s in records:
@@ -73,7 +77,7 @@ jobs:
                   if not g or g.get("status",{}).get("short") not in ("FT","AOT"): continue
                   dt=datetime.fromisoformat(g["date"].replace("Z","+00:00"))
                   if dt.tzinfo is None: raise RuntimeError("Missing timezone")
-                  if dt.astimezone(ZoneInfo("America/New_York")).date().isoformat()>="2026-12-08": continue
+                  if dt.astimezone(ZoneInfo("America/New_York")).date().isoformat()>=cutoff: continue
                   m=s.get("minutes")
                   if m is None: continue
                   if isinstance(m,str) and ":" in m:
@@ -99,7 +103,7 @@ jobs:
               dt=datetime.fromisoformat(g["date"].replace("Z","+00:00"))
               if dt.tzinfo is None: raise RuntimeError("Missing timezone")
               return dt
-          schedule=[g for g in games if any(g.get("teams",{}).get(side,{}).get("name")==expected_team for side in ("home","away")) and g.get("status",{}).get("short") in ("FT","AOT") and game_dt(g).astimezone(ZoneInfo("America/New_York")).date().isoformat()<"2026-12-08"]
+          schedule=[g for g in games if any(g.get("teams",{}).get(side,{}).get("name")==expected_team for side in ("home","away")) and g.get("status",{}).get("short") in ("FT","AOT") and game_dt(g).astimezone(ZoneInfo("America/New_York")).date().isoformat()<cutoff]
           schedule.sort(key=game_dt,reverse=True)
           if not schedule or len({g["id"] for g in schedule})!=len(schedule):
               raise RuntimeError("Missing or duplicate team schedule")
@@ -136,7 +140,7 @@ jobs:
               entry.setdefault("source","player_endpoint")
               selected.append(rows[gid])
               if len(selected)==10: break
-          coverage={"player":target,"team":expected_team,"cutoff_exclusive_et":"2026-12-08","request_count":calls,"schedule_games":len(schedule),"schedule_latest":schedule[0]["date"],"audit":audit,"selected_count":len(selected),"provider_coverage_complete":len(selected)==10,"independently_verified":False,"schedule":[{"game_id":g["id"],"date":g["date"],"teams":g["teams"]} for g in schedule]}
+          coverage={"player":target,"team":expected_team,"cutoff_exclusive_et":cutoff,"request_count":calls,"schedule_games":len(schedule),"schedule_latest":schedule[0]["date"],"audit":audit,"selected_count":len(selected),"provider_coverage_complete":len(selected)==10,"independently_verified":False,"schedule":[{"game_id":g["id"],"date":g["date"],"teams":g["teams"]} for g in schedule]}
           Path("coverage_audit.json").write_text(json.dumps(coverage,indent=2))
           print("COVERAGE AUDIT",json.dumps(coverage))
           Path("raw_player_l10.json").write_text(json.dumps(selected,indent=2))
@@ -192,8 +196,9 @@ jobs:
           summary={}
           for k in ("MIN","PTS","REB","OREB","DREB","AST","RA","PRA","FGM","FGA","2PM","2PA","3PM","3PA","FTM","FTA","TO"):
               v=[r[k] for r in last if isinstance(r[k],(int,float))]
-              summary[k]={"n":len(v),"mean":statistics.mean(v) if v else None,"median":statistics.median(v) if v else None,"sd":statistics.stdev(v) if len(v)>1 else None}
-          out={"source":"API-Basketball","season":season,"cutoff_exclusive_et":"2026-12-08","player_id":pid,"player":target,"requests":calls,"eligible_games":len(ordered),"normalization_version":"1.0.4","coverage":coverage,"shooting_model_ready":all(not r["validation_errors"] for r in last),"core_counts_source_verified":False,"raw_last10":ordered[:10],"last10":last,"summary":summary}
+              summary[k]={"n":len(v),"mean":statistics.mean(v) if v else None,"median":statistics.median(v) if v else None,"sd":statistics.stdev(v) if len(v)>1 else None,"variance":statistics.variance(v) if len(v)>1 else None}
+          rotation={"minutes_newest_first":[r["MIN"] for r in last],"recent5_mean_minutes":statistics.mean(r["MIN"] for r in last[:5]),"prior5_mean_minutes":statistics.mean(r["MIN"] for r in last[5:]),"min_minutes":min(r["MIN"] for r in last),"max_minutes":max(r["MIN"] for r in last),"rebounds_per36":36*sum(r["REB"] for r in last)/sum(r["MIN"] for r in last) if all(r["REB"] is not None for r in last) else None,"stints_and_positions_verified":False}
+          out={"rotation":rotation,"source":"API-Basketball","season":season,"cutoff_exclusive_et":cutoff,"player_id":pid,"player":target,"requests":calls,"eligible_games":len(ordered),"normalization_version":"1.0.4","coverage":coverage,"shooting_model_ready":all(not r["validation_errors"] for r in last),"core_counts_source_verified":False,"raw_last10":ordered[:10],"last10":last,"summary":summary}
           Path("player_l10.json").write_text(json.dumps(out,indent=2))
           print(json.dumps(out,indent=2))
           PY
