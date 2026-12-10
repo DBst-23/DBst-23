@@ -1,0 +1,55 @@
+name: SharpEdge Targeted Endpoint Diagnostic
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Probe game 519791 and known control
+        env:
+          APISPORTS_BASKETBALL_KEY: ${{ secrets.APISPORTS_BASKETBALL_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from urllib.request import Request, urlopen
+          from urllib.parse import urlencode
+          from urllib.error import HTTPError
+          from pathlib import Path
+          key=os.environ["APISPORTS_BASKETBALL_KEY"]
+          assert key, "Missing API secret"
+          probes=[]
+          for gid in (519791,535630):
+              probes.extend([("/games",{"id":gid}),("/games/statistics/players",{"game":gid}),("/games/statistics/players",{"id":gid})])
+          audit=[]
+          for path,params in probes:
+              entry={"path":path,"params":params}
+              try:
+                  req=Request("https://v1.basketball.api-sports.io"+path+"?"+urlencode(params),headers={"x-apisports-key":key})
+                  try:
+                      with urlopen(req,timeout=15) as r:
+                          entry["http_status"]=r.status
+                          payload=json.load(r)
+                  except HTTPError as exc:
+                      entry["http_status"]=exc.code
+                      payload=json.loads(exc.read())
+                  entry["errors"]=payload.get("errors")
+                  rows=payload.get("response")
+                  entry["row_count"]=len(rows) if isinstance(rows,list) else None
+                  entry["target_player_rows"]=[s for s in rows if isinstance(s,dict) and (s.get("player") or {}).get("id")==567] if isinstance(rows,list) else []
+                  Path("probe_"+str(len(audit)+1)+".json").write_text(json.dumps(payload,indent=2))
+              except Exception as exc:
+                  entry["exception_type"]=type(exc).__name__
+              audit.append(entry)
+              Path("endpoint_audit.json").write_text(json.dumps(audit,indent=2))
+              print(json.dumps(entry))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: endpoint-diagnostic-519791
+          path: |
+            endpoint_audit.json
+            probe_*.json
