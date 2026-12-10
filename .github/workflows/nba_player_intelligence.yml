@@ -18,7 +18,7 @@ permissions:
 jobs:
   extract:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/setup-python@v5
         with:
@@ -38,13 +38,21 @@ jobs:
           target=os.environ["TARGET_PLAYER"]
           cutoff="2026-12-10" if target in ("Wendell Carter Jr.","Goga Bitadze","Nikola Vučević") else "2026-12-08"
           calls=0
+          max_calls=30
+          request_audit=[]
           season="2026-2027"
           def get(path,params):
               global calls
+              if calls>=max_calls: raise RuntimeError("Request cap reached")
               calls+=1
-              if calls>6: raise RuntimeError("Request cap reached")
+              entry={"call":calls,"path":path,"params":params}
+              request_audit.append(entry)
+              Path("request_audit.json").write_text(json.dumps(request_audit,indent=2))
               with urlopen(Request("https://v1.basketball.api-sports.io"+path+"?"+urlencode(params),headers={"x-apisports-key":os.environ["APISPORTS_BASKETBALL_KEY"]}),timeout=25) as r:
                   p=json.load(r)
+              entry["errors"]=p.get("errors")
+              entry["results"]=p.get("results")
+              Path("request_audit.json").write_text(json.dumps(request_audit,indent=2))
               if p.get("errors"): raise RuntimeError("API error: "+str(p["errors"]))
               if not isinstance(p.get("response"),list): raise RuntimeError("Invalid response")
               print(f"API {path}: {len(p['response'])} rows")
@@ -108,6 +116,7 @@ jobs:
                       row[prefix+"A"]=v.get("attempts")
                   if gid in rows and rows[gid]!=row: raise RuntimeError("Conflicting duplicate game")
                   rows[gid]=row
+          Path("raw_player_response.json").write_text(json.dumps(stats,indent=2))
           ingest(stats)
           def game_dt(g):
               dt=datetime.fromisoformat(g["date"].replace("Z","+00:00"))
@@ -124,7 +133,7 @@ jobs:
               entry={"game_id":gid,"date":game_dt(g).isoformat(),"teams":g["teams"],"status":"unresolved"}
               audit.append(entry)
               if gid not in rows:
-                  if calls>=6:
+                  if calls>=max_calls:
                       entry["reason"]="request_cap"
                       break
                   try:
@@ -140,6 +149,8 @@ jobs:
                           entry["reason"]="duplicate_player_records"
                   except Exception as exc:
                       entry["reason"]=type(exc).__name__
+                      entry["detail"]=str(exc)
+                      print("RECONCILIATION ERROR",gid,type(exc).__name__,str(exc))
                   if gid not in rows:
                       entry.setdefault("reason","no_positive_minutes_or_unmatched_record")
                       break
@@ -150,7 +161,7 @@ jobs:
               entry.setdefault("source","player_endpoint")
               selected.append(rows[gid])
               if len(selected)==10: break
-          coverage={"player":target,"team":expected_team,"cutoff_exclusive_et":cutoff,"request_count":calls,"schedule_games":len(schedule),"schedule_latest":schedule[0]["date"],"audit":audit,"selected_count":len(selected),"provider_coverage_complete":len(selected)==10,"independently_verified":False,"schedule":[{"game_id":g["id"],"date":g["date"],"teams":g["teams"]} for g in schedule]}
+          coverage={"player":target,"team":expected_team,"cutoff_exclusive_et":cutoff,"request_count":calls,"request_cap":max_calls,"schedule_games":len(schedule),"schedule_latest":schedule[0]["date"],"audit":audit,"selected_count":len(selected),"provider_coverage_complete":len(selected)==10,"independently_verified":False,"schedule":[{"game_id":g["id"],"date":g["date"],"teams":g["teams"]} for g in schedule]}
           Path("coverage_audit.json").write_text(json.dumps(coverage,indent=2))
           print("COVERAGE AUDIT",json.dumps(coverage))
           Path("raw_player_l10.json").write_text(json.dumps(selected,indent=2))
@@ -222,3 +233,5 @@ jobs:
             coverage_audit.json
             player_identity_audit.json
             raw_game_*.json
+            request_audit.json
+            raw_player_response.json
