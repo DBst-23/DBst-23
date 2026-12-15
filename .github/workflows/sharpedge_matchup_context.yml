@@ -1,0 +1,39 @@
+name: SharpEdge Matchup Context Research V1
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  context:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: balldontlie-four-player-quarantined
+          run-id: '49510794397'
+          github-token: ${{ github.token }}
+          path: frozen-input
+      - uses: actions/download-artifact@v4
+        with:
+          name: bdl-advanced-features-research-v1
+          run-id: '49537532436'
+          github-token: ${{ github.token }}
+          path: advanced-input
+      - uses: actions/download-artifact@v4
+        with:
+          name: sharpedge-workload-rotation-research-v1
+          run-id: '49539498725'
+          github-token: ${{ github.token }}
+          path: workload-input
+      - name: Validate matchup context
+        run: |
+          python3 -m py_compile sharpedge_matchup_context.py
+          python3 sharpedge_matchup_context.py frozen-input advanced-input workload-input context-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sharpedge-matchup-context-research-v1
+          path: context-output/
+          if-no-files-found: error
