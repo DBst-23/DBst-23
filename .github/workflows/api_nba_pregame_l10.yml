@@ -1,0 +1,116 @@
+name: API-NBA pregame L10 extraction
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: api-nba-l10-extraction
+  cancel-in-progress: false
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      API_SPORTS_KEY: ${{ secrets.API_SPORTS_KEY }}
+    steps:
+      - name: Extract current-season logs and audit integrity
+        run: |
+          python3 - <<'PY'
+          import os,json,statistics,re
+          from pathlib import Path
+          from urllib.request import Request,urlopen
+          from urllib.parse import urlencode
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          report={"provider":"API-NBA v2","season":2026,"cutoff_exclusive_et":"2026-12-15","request_cap":10,"requests":[],"players":{},"safe_for_training":False,"independently_verified":False}
+          def save():
+              Path("api_nba_l10_audit.json").write_text(json.dumps(report,indent=2))
+          def get(path,**params):
+              if len(report["requests"])>=report["request_cap"]: raise RuntimeError("REQUEST_CAP")
+              e={"path":path,"params":params}
+              report["requests"].append(e)
+              save()
+              with urlopen(Request("https://v2.nba.api-sports.io/"+path+"?"+urlencode(params),headers={"x-apisports-key":os.environ["API_SPORTS_KEY"]}),timeout=25) as r:
+                  p=json.load(r)
+              e.update(errors=p.get("errors"),results=p.get("results"))
+              save()
+              if p.get("errors") or not isinstance(p.get("response"),list): raise RuntimeError("API_ERROR_OR_SCHEMA")
+              return p["response"]
+          def integer(v):
+              if type(v) is not int or v<0: raise ValueError("invalid counting statistic")
+              return v
+          def date(g):
+              d=datetime.fromisoformat(g["date"]["start"].replace("Z","+00:00"))
+              if d.tzinfo is None: raise ValueError("missing timezone")
+              return d.astimezone(ZoneInfo("America/New_York"))
+          def minutes(s):
+              v=s["min"]
+              if not isinstance(v,str) or not re.fullmatch(r"\d+(?::[0-5]\d)?",v): raise ValueError("invalid minutes")
+              a,_,b=v.partition(":")
+              return int(a)+int(b or 0)/60
+          try:
+              if not os.environ.get("API_SPORTS_KEY"): raise RuntimeError("MISSING_SECRET")
+              games=get("games",league="standard",season=2026)
+              Path("api_nba_games_raw.json").write_text(json.dumps(games))
+              if not games: raise RuntimeError("EMPTY_SCHEDULE")
+              eligible={}
+              for g in games:
+                  if str(g.get("status",{}).get("short"))=="3" and g.get("season")==2026 and str(g.get("stage"))=="2" and date(g).date().isoformat()<report["cutoff_exclusive_et"]:
+                      if g["id"] in eligible: raise RuntimeError("DUPLICATE_GAME")
+                      eligible[g["id"]]=g
+              if not eligible: raise RuntimeError("NO_ELIGIBLE_GAMES")
+              for name,team in [("Donovan Mitchell","Cleveland Cavaliers"),("Victor Wembanyama","San Antonio Spurs"),("Stephon Castle","San Antonio Spurs"),("Devin Vassell","San Antonio Spurs")]:
+                  e={"status":"STARTED","expected_team":team}
+                  report["players"][name]=e
+                  try:
+                      roster=get("players",search=name.split()[-1])
+                      ids={p["id"] for p in roster if (p.get("firstname","")+" "+p.get("lastname","")).casefold()==name.casefold()}
+                      if len(ids)!=1: raise ValueError("IDENTITY_UNRESOLVED")
+                      pid=next(iter(ids)); e["player_id"]=pid
+                      raw=get("players/statistics",id=pid,season=2026)
+                      e["raw_rows"]=raw
+                      schedule=sorted([g for g in eligible.values() if any(g["teams"][side]["name"]==team for side in ("home","visitors"))],key=date,reverse=True)
+                      if not schedule: raise ValueError("TEAM_SCHEDULE_EMPTY")
+                      by_game={}
+                      for s in raw:
+                          if s.get("player",{}).get("id")!=pid: raise ValueError("PLAYER_MISMATCH")
+                          gid=s["game"]["id"]
+                          if gid not in eligible: continue
+                          if gid in by_game: raise ValueError("DUPLICATE_PLAYER_GAME")
+                          by_game[gid]=s
+                      rows=[]; e["last10"]=rows
+                      for g in schedule:
+                          s=by_game.get(g["id"])
+                          if s is None: raise ValueError("UNRESOLVED_PARTICIPATION:"+str(g["id"]))
+                          side=next(k for k in ("home","visitors") if g["teams"][k]["name"]==team)
+                          if s["team"]["id"]!=g["teams"][side]["id"]: raise ValueError("TEAM_MISMATCH")
+                          m=minutes(s)
+                          if m<=0: raise ValueError("ZERO_MINUTES_UNRESOLVED")
+                          if m>48+5*max(0,len(g["scores"][side]["linescore"])-4)+1e-6: raise ValueError("MINUTES_EXCEED_GAME")
+                          fields={"PTS":"points","REB":"totReb","OREB":"offReb","DREB":"defReb","AST":"assists","FGM":"fgm","FGA":"fga","3PM":"tpm","3PA":"tpa","FTM":"ftm","FTA":"fta","TO":"turnovers"}
+                          r={k:integer(s[v]) for k,v in fields.items()}
+                          if not (r["REB"]==r["OREB"]+r["DREB"] and r["PTS"]==2*r["FGM"]+r["3PM"]+r["FTM"] and 0<=r["3PM"]<=r["3PA"]<=r["FGA"] and r["3PM"]<=r["FGM"] and r["FGM"]-r["3PM"]<=r["FGA"]-r["3PA"] and r["FTM"]<=r["FTA"]): raise ValueError("STAT_IDENTITY_FAILURE:"+str(g["id"]))
+                          r.update(MIN=m,game_id=g["id"],date=date(g).isoformat(),opponent=g["teams"]["visitors" if side=="home" else "home"]["name"])
+                          r["PRA"]=r["PTS"]+r["REB"]+r["AST"]
+                          rows.append(r)
+                          if len(rows)==10: break
+                      if len(rows)!=10: raise ValueError("INCOMPLETE_L10")
+                      e["summary"]={k:{"mean":statistics.mean(v),"median":statistics.median(v),"variance":statistics.variance(v),"sd":statistics.stdev(v)} for k in ("MIN","PTS","REB","OREB","DREB","AST","3PM","3PA","PRA") for v in [[r[k] for r in rows]]}
+                      e["status"]="INTERNAL_CHECKS_PASS_UNVERIFIED"
+                  except Exception as exc:
+                      e.update(status="BLOCKED",reason=str(exc))
+                  save()
+          except Exception as exc:
+              report["error"]=str(exc)
+          save()
+          print(json.dumps({"requests":report["requests"],"error":report.get("error"),"players":{n:{"status":e["status"],"reason":e.get("reason"),"n":len(e.get("last10",[]))} for n,e in report["players"].items()}},indent=2))
+          if len(report["players"])!=4 or any(e["status"]!="INTERNAL_CHECKS_PASS_UNVERIFIED" for e in report["players"].values()): raise SystemExit(2)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-nba-l10-quarantined
+          path: |
+            api_nba_l10_audit.json
+            api_nba_games_raw.json
+          retention-days: 14
