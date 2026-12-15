@@ -1,0 +1,27 @@
+name: SharpEdge Profile Normalization Research V1
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  normalize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sharpedge-defensive-vulnerability-quarantined-v1
+          run-id: '49658299863'
+          github-token: ${{ github.token }}
+          path: frozen-input
+      - name: Normalize and validate frozen profiles
+        run: |
+          python3 -m py_compile sharpedge_profile_normalization.py
+          python3 sharpedge_profile_normalization.py frozen-input normalized-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sharpedge-normalized-profiles-research-v1
+          path: normalized-output/
+          if-no-files-found: error
