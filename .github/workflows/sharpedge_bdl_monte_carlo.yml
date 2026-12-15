@@ -1,0 +1,25 @@
+name: SharpEdge Monte Carlo Research V1
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bdl-offline-research-features
+          run-id: '49517324721'
+          github-token: ${{ github.token }}
+          path: feature-input
+      - name: Run research bootstrap
+        run: python3 sharpedge_bdl_monte_carlo.py feature-input simulation-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sharpedge-monte-carlo-research-v1
+          path: simulation-output/
+          if-no-files-found: error
