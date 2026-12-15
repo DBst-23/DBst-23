@@ -1,0 +1,68 @@
+name: SportsDataIO NBA Player Access
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SPORTSDATAIO_API_KEY: ${{ secrets.SPORTSDATAIO_API_KEY }}
+    steps:
+      - name: Probe current-season player logs (quarantined)
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,urllib.error,unicodedata
+          from pathlib import Path
+          from datetime import datetime,date
+          report={"provider":"SportsDataIO","season":"2027","cutoff_exclusive_et":"2026-12-15","requests":0,"request_cap":5,"safe_for_training":False,"independently_verified":False,"players":{}}
+          key=os.environ.get("SPORTSDATAIO_API_KEY","")
+          root="https://api.sportsdata.io/v3/nba/"
+          def get(path):
+              if not key: raise RuntimeError("MISSING_SECRET")
+              if report["requests"]>=5: raise RuntimeError("REQUEST_CAP")
+              report["requests"]+=1
+              req=urllib.request.Request(root+path,headers={"Ocp-Apim-Subscription-Key":key,"Accept":"application/json"})
+              with urllib.request.urlopen(req,timeout=25) as response:
+                  data=json.load(response)
+              if not isinstance(data,list): raise RuntimeError("INVALID_RESPONSE")
+              return data
+          def norm(s):
+              return " ".join(unicodedata.normalize("NFKD",str(s)).encode("ascii","ignore").decode().lower().split())
+          def error(exc):
+              return {"status":"HTTP_ERROR","http_status":exc.code} if isinstance(exc,urllib.error.HTTPError) else {"status":str(exc) if isinstance(exc,RuntimeError) else type(exc).__name__}
+          try:
+              roster=get("scores/json/Players")
+              report["roster_count"]=len(roster)
+              for name,team in [("Donovan Mitchell","CLE"),("Victor Wembanyama","SA"),("Stephon Castle","SA"),("Devin Vassell","SA")]:
+                  entry={"expected_team":team}
+                  report["players"][name]=entry
+                  try:
+                      matches=[p for p in roster if norm(p.get("Name") or (str(p.get("FirstName",""))+" "+str(p.get("LastName",""))))==norm(name) and p.get("Team")==team]
+                      ids={p.get("PlayerID") for p in matches if type(p.get("PlayerID")) is int}
+                      if len(ids)!=1: raise RuntimeError("IDENTITY_UNRESOLVED")
+                      pid=next(iter(ids))
+                      entry["player_id"]=pid
+                      raw=get(f"stats/json/PlayerGameStatsBySeason/2027/{pid}/30")
+                      entry["raw_count"]=len(raw)
+                      fields=("GameID","PlayerID","Team","Opponent","Day","DateTime","Season","SeasonType","Games","Started","Minutes","Seconds","Points","Rebounds","OffensiveRebounds","DefensiveRebounds","Assists","FieldGoalsMade","FieldGoalsAttempted","ThreePointersMade","ThreePointersAttempted","FreeThrowsMade","FreeThrowsAttempted")
+                      entry["available_fields"]=sorted(raw[0]) if raw else []
+                      entry["rows"]=[{k:r.get(k) for k in fields} for r in raw if isinstance(r,dict)]
+                      entry["status"]="ROWS_RETURNED_UNVERIFIED" if raw else "EMPTY"
+                  except Exception as exc:
+                      entry.update(error(exc))
+          except Exception as exc:
+              report.update(error(exc))
+          report["status"]=report.get("status","PROBE_COMPLETE")
+          Path("sportsdataio_player_probe.json").write_text(json.dumps(report,indent=2))
+          print(json.dumps({**{k:v for k,v in report.items() if k!="players"},"players":{n:{k:v for k,v in e.items() if k!="rows"} for n,e in report["players"].items()}},indent=2))
+          if not all(report["players"].get(n,{}).get("status")=="ROWS_RETURNED_UNVERIFIED" for n in ("Donovan Mitchell","Victor Wembanyama","Stephon Castle","Devin Vassell")):
+              raise SystemExit(2)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sportsdataio-player-probe-unverified
+          path: sportsdataio_player_probe.json
+          retention-days: 14
