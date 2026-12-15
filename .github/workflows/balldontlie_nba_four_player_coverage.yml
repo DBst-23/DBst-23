@@ -1,19 +1,24 @@
 name: BALLDONTLIE NBA Four Player Coverage
 on:
   workflow_dispatch:
+concurrency:
+  group: balldontlie-nba-four-player
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
   extract:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - name: Extract and reconcile provider coverage
         env:
           BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
         run: |
           python3 - <<'PY'
-          import json, os, re, urllib.request, urllib.parse, urllib.error
+          import json, os, re, time, math, urllib.request, urllib.parse, urllib.error
+          from datetime import datetime, timezone
+          from email.utils import parsedate_to_datetime
           from pathlib import Path
           out = Path("bdl-four-player")
           out.mkdir(exist_ok=True)
@@ -21,23 +26,66 @@ jobs:
           cohort = [("Donovan","Mitchell","CLE"),("Victor","Wembanyama","SAS"),("Stephon","Castle","SAS"),("Devin","Vassell","SAS")]
           cutoff = "2026-12-15"
           requests = 0
+          rate_limit_events = []
+          last_attempt = None
+          started = time.monotonic()
+          min_spacing = 13.0
+          max_attempts = 4
+          deadline = started + 1000
+          def retry_delay(header, attempt):
+              fallback = 60 * (2 ** attempt)
+              if header:
+                  try:
+                      seconds = float(header)
+                  except ValueError:
+                      try:
+                          dt = parsedate_to_datetime(header)
+                          if dt.tzinfo is None:
+                              dt = dt.replace(tzinfo=timezone.utc)
+                          seconds = (dt - datetime.now(timezone.utc)).total_seconds()
+                      except (ValueError, TypeError, OverflowError):
+                          seconds = fallback
+                  if math.isfinite(seconds):
+                      return max(fallback, seconds, 0) + 1
+              return fallback + 1
+          def bounded_sleep(seconds):
+              if time.monotonic() + seconds + 20 > deadline:
+                  raise ValueError("Request time budget exhausted; stop without bypassing rate limit")
+              time.sleep(seconds)
+          def get_page(path, params):
+              global requests, last_attempt
+              url = "https://api.balldontlie.io/nba/v1/" + path + "?" + urllib.parse.urlencode(params, doseq=True)
+              req = urllib.request.Request(url, headers={"Authorization": key})
+              for attempt in range(max_attempts):
+                  if requests >= 80:
+                      raise ValueError("Global request cap reached")
+                  if last_attempt is not None:
+                      bounded_sleep(max(0, min_spacing - (time.monotonic() - last_attempt)))
+                  if time.monotonic() + 20 > deadline:
+                      raise ValueError("Request time budget exhausted")
+                  requests += 1
+                  last_attempt = time.monotonic()
+                  try:
+                      with urllib.request.urlopen(req, timeout=20) as response:
+                          return json.load(response)
+                  except urllib.error.HTTPError as exc:
+                      if exc.code != 429:
+                          raise ValueError(f"{path} HTTP {exc.code}") from None
+                      delay = retry_delay(exc.headers.get("Retry-After"), attempt)
+                      event = {"path": path, "request": requests, "attempt": attempt+1, "delay_seconds": delay}
+                      rate_limit_events.append(event)
+                      exc.close()
+                      print("RATE_LIMIT", json.dumps(event), flush=True)
+                      if attempt + 1 == max_attempts or requests >= 80:
+                          raise ValueError(f"{path} HTTP 429 retry budget exhausted") from None
+                      bounded_sleep(delay)
           def save(name, data):
               (out / (name + ".json")).write_text(json.dumps(data, indent=2))
           def pages(path, params, label):
-              global requests
               rows, cursors = [], set()
               params = dict(params, per_page=100)
               for page in range(12):
-                  if requests >= 80:
-                      raise ValueError("Global request cap reached")
-                  requests += 1
-                  url = "https://api.balldontlie.io/nba/v1/" + path + "?" + urllib.parse.urlencode(params, doseq=True)
-                  req = urllib.request.Request(url, headers={"Authorization": key})
-                  try:
-                      with urllib.request.urlopen(req, timeout=20) as response:
-                          body = json.load(response)
-                  except urllib.error.HTTPError as exc:
-                      raise ValueError(f"{path} HTTP {exc.code}") from None
+                  body = get_page(path, params)
                   save(f"{label}_page_{page+1}", body)
                   if not isinstance(body.get("data"), list) or not isinstance(body.get("meta"), dict):
                       raise ValueError("Invalid response envelope")
@@ -112,6 +160,8 @@ jobs:
               raise
           finally:
               report["requests"]=requests
+              report["rate_limit_events"]=rate_limit_events
+              report["min_request_spacing_seconds"]=min_spacing
               save("summary",report)
               print(json.dumps(report))
           PY
