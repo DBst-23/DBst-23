@@ -141,7 +141,7 @@ jobs:
                       entry["reason"]="request_cap"
                       break
                   try:
-                      records=get("/games/statistics/players",{"game":gid})
+                      records=get("/games/statistics/players",{"id":gid})
                       Path(f"raw_game_{gid}.json").write_text(json.dumps(records,indent=2))
                       matching=[s for s in records if s.get("player",{}).get("id")==pid]
                       if len(matching)==1:
