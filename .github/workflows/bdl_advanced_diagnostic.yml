@@ -1,0 +1,33 @@
+name: BALLDONTLIE Advanced Data Diagnostic V1
+on:
+  workflow_dispatch:
+concurrency:
+  group: balldontlie-nba-four-player
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: balldontlie-four-player-quarantined
+          run-id: '49510794397'
+          github-token: ${{ github.token }}
+          path: frozen-input
+      - name: Compile diagnostic
+        run: python3 -m py_compile bdl_advanced_diagnostic.py
+      - name: Probe advanced endpoints
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+        run: python3 bdl_advanced_diagnostic.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bdl-advanced-diagnostic-quarantined
+          path: advanced-diagnostic/
+          if-no-files-found: warn
