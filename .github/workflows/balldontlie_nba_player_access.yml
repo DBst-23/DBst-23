@@ -31,7 +31,7 @@ jobs:
               except urllib.error.HTTPError as e:
                   print(path, "HTTP", e.code)
                   raise SystemExit("Provider request failed")
-          players = get("players", {"search": "Donovan Mitchell", "per_page": 100})
+          players = get("players", {"first_name": "Donovan", "last_name": "Mitchell", "per_page": 100})
           matches = [p for p in players["data"] if p.get("first_name") == "Donovan" and p.get("last_name") == "Mitchell"]
           if len(matches) != 1 or players.get("meta", {}).get("next_cursor") is not None:
               raise SystemExit("Player identity unresolved")
