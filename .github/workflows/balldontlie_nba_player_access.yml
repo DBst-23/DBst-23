@@ -1,0 +1,83 @@
+name: BALLDONTLIE NBA Player Access
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Probe current-season player statistics
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.parse, urllib.error
+          from pathlib import Path
+          out = Path("bdl-diagnostic")
+          out.mkdir(exist_ok=True)
+          key = os.environ.get("BALLDONTLIE_API_KEY")
+          if not key:
+              raise SystemExit("Missing BALLDONTLIE_API_KEY")
+          def get(path, params):
+              url = "https://api.balldontlie.io/v1/" + path + "?" + urllib.parse.urlencode(params)
+              req = urllib.request.Request(url, headers={"Authorization": key})
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as r:
+                      body = json.load(r)
+                      print(path, "HTTP", r.status, "rows", len(body.get("data", [])))
+                      return body
+              except urllib.error.HTTPError as e:
+                  print(path, "HTTP", e.code)
+                  raise SystemExit("Provider request failed")
+          players = get("players", {"search": "Donovan Mitchell", "per_page": 100})
+          matches = [p for p in players["data"] if p.get("first_name") == "Donovan" and p.get("last_name") == "Mitchell"]
+          if len(matches) != 1 or players.get("meta", {}).get("next_cursor") is not None:
+              raise SystemExit("Player identity unresolved")
+          pid = matches[0]["id"]
+          body = get("stats", {"player_ids[]": pid, "seasons[]": 2026, "end_date": "2026-12-14", "per_page": 100})
+          rows = body["data"]
+          (out / "quarantined_stats.json").write_text(json.dumps(body, indent=2))
+          if body.get("meta", {}).get("next_cursor") is not None:
+              raise SystemExit("Additional pages required; diagnostic only")
+          valid = []
+          seen = set()
+          for s in rows:
+              g = s["game"]
+              if g.get("season") != 2026 or g["date"][:10] >= "2026-12-15" or s["player"]["id"] != pid:
+                  raise SystemExit("Identity or cutoff violation")
+              if g.get("status") != "Final":
+                  raise SystemExit("Nonfinal game returned")
+              if g["id"] in seen:
+                  raise SystemExit("Duplicate game")
+              seen.add(g["id"])
+              m = s.get("min")
+              if m is None or m == "":
+                  raise SystemExit("Missing minutes")
+              parts = str(m).split(":")
+              minutes = float(parts[0]) + (float(parts[1])/60 if len(parts)==2 else 0)
+              if minutes == 0:
+                  continue
+              fields = ("pts","fgm","fga","fg3m","fg3a","ftm","fta","reb","oreb","dreb","ast")
+              if any(type(s.get(f)) is not int or s[f] < 0 for f in fields):
+                  raise SystemExit("Missing or invalid counting stat")
+              if not (s["fg3m"] <= s["fgm"] <= s["fga"] and s["fg3m"] <= s["fg3a"] <= s["fga"] and s["ftm"] <= s["fta"] and s["fgm"]-s["fg3m"] <= s["fga"]-s["fg3a"]):
+                  raise SystemExit("Shooting bounds failed")
+              if s["pts"] != 2*s["fgm"] + s["fg3m"] + s["ftm"] or s["reb"] != s["oreb"] + s["dreb"]:
+                  raise SystemExit("Statistical identity failed")
+              valid.append(s)
+          valid.sort(key=lambda s: s["game"]["date"], reverse=True)
+          summary = {"player_id": pid, "season": 2026, "valid_appearances": len(valid), "first_ten_dates": [s["game"]["date"] for s in valid[:10]], "status": "quarantined_pending_independent_coverage_check"}
+          (out / "summary.json").write_text(json.dumps(summary, indent=2))
+          print(json.dumps(summary))
+          if len(valid) < 10:
+              raise SystemExit("Fewer than ten valid appearances")
+          print("PASS: access and internal statistical checks only; coverage not independently verified")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: balldontlie-quarantined-diagnostic
+          path: bdl-diagnostic/
+          if-no-files-found: warn
