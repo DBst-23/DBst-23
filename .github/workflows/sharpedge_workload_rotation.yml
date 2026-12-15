@@ -1,0 +1,33 @@
+name: SharpEdge Workload Rotation Research V1
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  workload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bdl-offline-research-features
+          run-id: '49517324721'
+          github-token: ${{ github.token }}
+          path: base-input
+      - uses: actions/download-artifact@v4
+        with:
+          name: bdl-advanced-features-research-v1
+          run-id: '49537532436'
+          github-token: ${{ github.token }}
+          path: advanced-input
+      - name: Validate and build workload research profiles
+        run: |
+          python3 -m py_compile sharpedge_workload_rotation.py
+          python3 sharpedge_workload_rotation.py base-input advanced-input workload-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sharpedge-workload-rotation-research-v1
+          path: workload-output/
+          if-no-files-found: error
