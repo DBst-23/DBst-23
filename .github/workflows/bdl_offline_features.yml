@@ -1,0 +1,26 @@
+name: BALLDONTLIE Offline Research Features
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  features:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download frozen extraction from GitHub only
+        uses: actions/download-artifact@v4
+        with:
+          name: balldontlie-four-player-quarantined
+          run-id: '49510794397'
+          github-token: ${{ github.token }}
+          path: frozen-input
+      - name: Generate offline features
+        run: python3 bdl_offline_features.py frozen-input research-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bdl-offline-research-features
+          path: research-output/
+          if-no-files-found: error
