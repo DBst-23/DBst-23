@@ -7,10 +7,19 @@ import math
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 WINDOWS = ("season_to_cutoff", "l10", "l5", "l10_non_ot")
 METRICS = ("pts", "reb", "ast", "pra", "pr", "pa", "ra")
 FROZEN_AT = datetime.fromisoformat("2026-12-15T10:29:46.207604+00:00")
+SLATE_TZ = ZoneInfo("America/Los_Angeles")
+SLATE_DATE = "2026-12-15"
+
+
+def validate_chronology(captured, start):
+    require(FROZEN_AT <= captured < start, "quote outside frozen pregame chronology")
+    require(start.astimezone(SLATE_TZ).date().isoformat() == SLATE_DATE,
+            "snapshot limited to target Pacific slate date")
 
 
 def require(ok, msg):
@@ -54,6 +63,17 @@ def evaluate(dist, line, over_price, under_price):
 
 
 def self_test():
+    validate_chronology(timestamp("2026-12-15T02:49:00-08:00"),
+                        timestamp("2026-12-16T01:00:00Z"))
+    for captured, start in (("2026-12-15T10:00:00Z", "2026-12-16T01:00:00Z"),
+                            ("2026-12-16T01:00:00Z", "2026-12-16T01:00:00Z"),
+                            ("2026-12-15T10:49:00Z", "2026-12-17T01:00:00Z")):
+        try:
+            validate_chronology(timestamp(captured), timestamp(start))
+        except ValueError:
+            pass
+        else:
+            raise ValueError("chronology rejection self-test failed")
     d={"pmf":{"1":.2,"2":.3,"3":.5},"mean":2.3,"median":2,"sd":1}
     a=evaluate(d,2,2,2)["sides"]["over"]
     require(math.isclose(a["push"],.3) and math.isclose(a["hypothetical_ev_per_unit"],.3)
@@ -86,8 +106,7 @@ def main():
         require(q["settlement"]=="full_game_including_ot_active_only", "unsupported settlement")
         captured=timestamp(q["captured_at"])
         start=timestamp(q["event_start"])
-        require(FROZEN_AT <= captured < start,"quote outside frozen pregame chronology")
-        require(start.date().isoformat()=="2026-12-15","snapshot limited to target slate UTC date")
+        validate_chronology(captured, start)
         line=q["line"]
         require(type(line) in (float,int) and math.isfinite(line) and line>=0
                 and (line*2).is_integer() if type(line) is float else type(line) is int and line>=0,
@@ -105,6 +124,8 @@ def main():
         results.append({"quote":q,"scenarios":windows})
     report={"status":"research_only_uncalibrated","source_simulation_run":49519046829,
             "source_simulation_artifact":16868271375,
+            "slate_timezone":"America/Los_Angeles", "slate_date":SLATE_DATE,
+            "chronology_status":"consistent_with_supplied_times_not_independently_certified",
             "simulation_sha256":hashlib.sha256(raw).hexdigest(),
             "quotes_sha256":hashlib.sha256(quote_bytes).hexdigest(),
             "limitations":["User-supplied quotes and event identities are not independently verified.",
