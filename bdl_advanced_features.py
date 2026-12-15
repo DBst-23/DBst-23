@@ -48,6 +48,7 @@ def main():
     require({tuple(k) for k in diagnostic["expected_l10_keys"]}==expected,"target mismatch")
     maps={}
     extras={}
+    excluded_discrepancies=[]
     for label in ("advanced","rebounding","passing"):
         e=diagnostic["endpoints"][label]
         require(not e["missing"] and not e["duplicates"] and not e["anomalies"],"diagnostic anomaly "+label)
@@ -73,8 +74,15 @@ def main():
                 m[k]=numeric(r,ADV)
             else:
                 v=numeric(r["stats"],REB if label=="rebounding" else PASS)
-                require(v["reb"]==b["reb"] and v["oreb"]==b["oreb"] and v["dreb"]==b["dreb"]
-                        if label=="rebounding" else v["ast"]==b["ast"],"box-score mismatch")
+                fields=("reb","oreb","dreb") if label=="rebounding" else ("ast",)
+                differences={field:{"box_score":b[field],"tracking":v[field]}
+                             for field in fields if v[field]!=b[field]}
+                if differences:
+                    require(k not in expected, f"target box-score mismatch {label} {k}: {differences}")
+                    excluded_discrepancies.append({"endpoint":label,"player_id":k[0],
+                        "game_id":k[1],"player":b["player"],"date":b["date"],
+                        "differences":differences,"disposition":"outside_l10_excluded_unresolved"})
+                    print("Excluded out-of-scope discrepancy",label,k,differences)
                 m[k]=v
         require(expected<=set(m),"missing L10 row")
         extras[label]=sorted(set(m)-expected)
@@ -121,7 +129,7 @@ def main():
     report={"status":"research_only_descriptive","source_artifacts":[16863988313,16871394569],
             "cutoff_exclusive":CUTOFF,"advanced_capture":diagnostic["endpoints"],
             "base_sha256":original["input_sha256"],"advanced_sha256":hashes,
-            "excluded_extra_keys":extras,"joined_count":len(joined),"players":profiles,
+            "excluded_extra_keys":extras,"excluded_discrepancies":excluded_discrepancies,"joined_count":len(joined),"players":profiles,
             "conversion_review_keys":[[r["player_id"],r["game_id"]] for r in joined if r["conversion_review"]],
             "limitations":["L10 only; no season-wide advanced coverage.","Full game including OT.",
              "Same-game features are descriptive, must be lagged for predictive training.",
@@ -133,6 +141,7 @@ def main():
         writer=csv.DictWriter(f,fieldnames=list(joined[0]))
         writer.writeheader()
         writer.writerows(joined)
+    require(len(joined)==40,"unexpected joined count")
     print("Joined",len(joined),"L10 records; zero provider requests")
 
 if __name__=="__main__":
