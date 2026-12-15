@@ -11,6 +11,10 @@ on:
           - Wendell Carter Jr.
           - Goga Bitadze
           - Nikola Vučević
+          - Donovan Mitchell
+          - Victor Wembanyama
+          - Stephon Castle
+          - Devin Vassell
         default: Dyson Daniels
         required: true
 permissions:
@@ -36,7 +40,7 @@ jobs:
           from zoneinfo import ZoneInfo
           from pathlib import Path
           target=os.environ["TARGET_PLAYER"]
-          cutoff="2026-12-10" if target in ("Wendell Carter Jr.","Goga Bitadze","Nikola Vučević") else "2026-12-08"
+          cutoff="2026-12-15" if target in ("Donovan Mitchell","Victor Wembanyama","Stephon Castle","Devin Vassell") else "2026-12-10" if target in ("Wendell Carter Jr.","Goga Bitadze","Nikola Vučević") else "2026-12-08"
           calls=0
           max_calls=30
           request_audit=[]
@@ -85,7 +89,7 @@ jobs:
           stats=get("/games/statistics/players",{"player":pid,"season":season})
           lookup={g["id"]:g for g in games}
           rows={}
-          expected_team={"Dyson Daniels":"Atlanta Hawks","Paul George":"Boston Celtics","Wendell Carter Jr.":"Orlando Magic","Goga Bitadze":"Orlando Magic","Nikola Vučević":"Orlando Magic"}[target]
+          expected_team={"Dyson Daniels":"Atlanta Hawks","Paul George":"Boston Celtics","Wendell Carter Jr.":"Orlando Magic","Goga Bitadze":"Orlando Magic","Nikola Vučević":"Orlando Magic","Donovan Mitchell":"Cleveland Cavaliers","Victor Wembanyama":"San Antonio Spurs","Stephon Castle":"San Antonio Spurs","Devin Vassell":"San Antonio Spurs"}[target]
           audit=[]
           def ingest(records):
               for s in records:
