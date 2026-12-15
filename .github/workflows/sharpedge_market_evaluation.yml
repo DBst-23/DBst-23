@@ -1,0 +1,39 @@
+name: SharpEdge Market Evaluation Research V1
+on:
+  workflow_dispatch:
+    inputs:
+      quotes_json:
+        description: 'JSON array of paired pregame quotes; blank runs arithmetic tests only'
+        required: false
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Arithmetic tests
+        run: python3 sharpedge_market_evaluation.py --self-test
+      - uses: actions/download-artifact@v4
+        if: ${{ inputs.quotes_json != '' }}
+        with:
+          name: sharpedge-monte-carlo-research-v1
+          run-id: '49519046829'
+          github-token: ${{ github.token }}
+          path: simulation-input
+      - name: Evaluate supplied quotes
+        if: ${{ inputs.quotes_json != '' }}
+        env:
+          QUOTES_JSON: ${{ inputs.quotes_json }}
+        run: |
+          printf '%s' "$QUOTES_JSON" > quotes.json
+          python3 sharpedge_market_evaluation.py simulation-input/simulation.json quotes.json market-output/evaluation.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.quotes_json != '' }}
+        with:
+          name: sharpedge-market-research-v1
+          path: market-output/
+          if-no-files-found: error
