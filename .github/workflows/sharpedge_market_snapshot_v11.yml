@@ -1,0 +1,54 @@
+name: SharpEdge Market Snapshot Research V1.1
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Arithmetic and chronology regression tests
+        run: python3 sharpedge_market_evaluation.py --self-test
+      - uses: actions/download-artifact@v4
+        with:
+          name: sharpedge-monte-carlo-research-v1
+          run-id: '49519046829'
+          github-token: ${{ github.token }}
+          path: simulation-input
+      - name: Evaluate frozen market snapshot
+        run: |
+          python3 sharpedge_market_evaluation.py simulation-input/simulation.json research/market_snapshots/2026-12-15_sas_cle_william_hill.json market-output/evaluation.json
+          python3 - <<'PY'
+          import json, math, csv
+          from pathlib import Path
+          p = Path("market-output")
+          r = json.loads((p/"evaluation.json").read_text())
+          assert r["status"] == "research_only_uncalibrated"
+          results = r["results"]
+          assert len(results) == 16
+          assert {(x["quote"]["player"],x["quote"]["metric"]) for x in results} == {(a,b) for a in ("Wembanyama","Mitchell","Castle","Vassell") for b in ("pts","reb","ast","pra")}
+          rows = []
+          for x in results:
+              q = x["quote"]
+              assert set(x["scenarios"]) == {"season_to_cutoff","l10","l5","l10_non_ot"}
+              for w,s in x["scenarios"].items():
+                  for side,v in s["sides"].items():
+                      assert math.isclose(v["win"]+v["loss"]+v["push"],1,abs_tol=1e-8)
+                      assert v["push"] == 0
+                      rows.append({"player":q["player"],"metric":q["metric"],"line":q["line"],"window":w,"side":side,"historical_n":s["historical_n"],"mean":s["mean"],"median":s["median"],"sd":s["sd"],**v})
+          assert len(rows) == 128
+          with (p/"evaluation.csv").open("w",newline="") as f:
+              writer=csv.DictWriter(f,fieldnames=list(rows[0]))
+              writer.writeheader()
+              writer.writerows(rows)
+          print("Validated 16 paired markets, 64 market-scenario comparisons, 128 side-scenario rows; research only.")
+          PY
+          cp research/market_snapshots/2026-12-15_sas_cle_william_hill.json market-output/quotes.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sharpedge-market-snapshot-research-v11
+          path: market-output/
+          if-no-files-found: error
