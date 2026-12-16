@@ -1,0 +1,34 @@
+name: SharpEdge SAS TOR Pregame Source Freeze 2026-12-16
+on:
+  push:
+    branches:
+      - sharpedge/sastor-pregame-freeze-20261216
+    paths:
+      - sharpedge_sastor_pregame_freeze.py
+      - .github/workflows/sharpedge_sastor_pregame_freeze.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sharpedge-sastor-pregame-source-20261216
+  cancel-in-progress: false
+jobs:
+  freeze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify source collector compiles
+        run: |
+          python3 -m py_compile sharpedge_sastor_pregame_freeze.py sharpedge_defensive_vulnerability.py
+      - name: Acquire bounded historical inputs before SAS-TOR tip
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+        run: |
+          python3 -u sharpedge_sastor_pregame_freeze.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sharpedge-sastor-20261216-frozen-pregame-research
+          path: sastor-20261216-pregame/
+          if-no-files-found: warn
