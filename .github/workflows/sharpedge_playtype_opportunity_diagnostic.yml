@@ -19,6 +19,12 @@ jobs:
           run-id: '49678616949'
           github-token: ${{ github.token }}
           path: normalized-input
+      - uses: actions/download-artifact@v4
+        with:
+          name: sharpedge-defensive-vulnerability-quarantined-v1
+          run-id: '49658299863'
+          github-token: ${{ github.token }}
+          path: defense-input
       - name: Run bounded source diagnostic
         env:
           BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
