@@ -1,0 +1,36 @@
+name: SharpEdge SAS CLE Postmortem BALLDONTLIE V1
+on:
+  push:
+    branches:
+      - sharpedge/sascle-postmortem-bdl-v1-20261216
+    paths:
+      - sharpedge_sascle_postmortem_bdl.py
+      - research/sas_cle_20261215_official_truth.json
+      - .github/workflows/sharpedge_sascle_postmortem_bdl.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sharpedge-sascle-postmortem-bdl-v1
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify standalone postmortem collector and official truth
+        run: |
+          python3 -m py_compile sharpedge_sascle_postmortem_bdl.py
+          python3 sharpedge_sascle_postmortem_bdl.py --selftest
+      - name: Collect independent BALLDONTLIE postgame evidence
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+        run: |
+          python3 -u sharpedge_sascle_postmortem_bdl.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sharpedge-sascle-postmortem-bdl-v1-quarantined
+          path: sascle-postmortem-bdl/
+          if-no-files-found: warn
