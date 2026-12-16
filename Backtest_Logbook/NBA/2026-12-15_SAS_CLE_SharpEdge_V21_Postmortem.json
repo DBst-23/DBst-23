@@ -1,0 +1,140 @@
+{
+  "log_id": "NBA_POSTMORTEM_20261215_SAS_CLE_SHARPEDGE_V21",
+  "registry": "Backtest_Logbook",
+  "sport": "NBA",
+  "mode": "SharpEdge_V2.1_retrospective_postgame_evaluation",
+  "status": "reconciled_observed_tracking_matchup_mapping_pending",
+  "event": {
+    "date": "2026-12-15",
+    "visitor": "SAS",
+    "home": "CLE",
+    "final": {
+      "SAS": 117,
+      "CLE": 113
+    },
+    "overtime": false,
+    "balldontlie_game_id": 21718275
+  },
+  "independent_official_source": {
+    "source": "NBA Official Scorer's Report, 19 pages, user supplied",
+    "sha256": "06fb022ca427e2907ba01312cbeb9633c88c5f9c1db46ef591d9e87732e629ca"
+  },
+  "source_provenance": {
+    "initial_postgame_run": 49732525927,
+    "initial_postgame_artifact": 16968352987,
+    "V21_sim_run": 49694903916,
+    "V21_sim_artifact": 16951134576,
+    "recovered_tracking_run": 49734629402,
+    "recovered_tracking_artifact": 17049118514,
+    "offline_reconciliation_run": 49909020408,
+    "offline_reconciliation_artifact": 17049393743
+  },
+  "observations": {
+    "Stephon Castle": {
+      "min": "35:49",
+      "pts": 23,
+      "reb": 6,
+      "ast": 14,
+      "potential_ast": 20,
+      "passes_made": 61,
+      "catch_shoot_fg3_a": 4
+    },
+    "Julian Champagnie": {
+      "min": "32:06",
+      "pts": 6,
+      "reb": 4,
+      "ast": 2,
+      "fg3m": 1,
+      "fg3a": 5,
+      "catch_shoot_fg3_a": 5,
+      "potential_ast": 4,
+      "passes_made": 31
+    },
+    "Victor Wembanyama": {
+      "min": "30:59",
+      "pts": 39,
+      "reb": 12,
+      "ast": 1,
+      "fg3m": 2,
+      "fg3a": 5
+    },
+    "Devin Vassell": {
+      "min": "36:06",
+      "pts": 16,
+      "reb": 2,
+      "ast": 0
+    },
+    "Donovan Mitchell": {
+      "min": "36:25",
+      "pts": 23,
+      "reb": 6,
+      "ast": 7
+    }
+  },
+  "recovered_coverage": {
+    "passing": 5,
+    "catchshoot": 5,
+    "pullupshot": 5,
+    "drives": 5,
+    "possessions": 5,
+    "rebounding": 5,
+    "shot_defense": 5,
+    "player_matchups": 193,
+    "total": 228,
+    "source_requests": 9,
+    "identity_reconciliation": "pass",
+    "stat_consistency_warnings": 0,
+    "matchup_defender_semantics": "pending"
+  },
+  "retrospective_v21_diagnostics": {
+    "Castle_assists": {
+      "actual": 14,
+      "historical_mean": 7.35,
+      "conservative_mean": 7.64,
+      "balanced_mean": 8.05,
+      "full_rotation_mean": 8.81,
+      "historical_P_at_least_14": 0.052,
+      "full_rotation_P_at_least_14": 0.118
+    },
+    "Champagnie_3pm": {
+      "actual": 1,
+      "historical_mean": 2.45,
+      "conservative_mean": 2.52,
+      "balanced_mean": 2.61,
+      "full_rotation_mean": 2.78
+    },
+    "timing": "V2.1 generated after tipoff; retrospective source-exclusive diagnostic only, not prospective frozen forecast"
+  },
+  "interpretation": [
+    "Castle generated 20 potential assists and 61 passes made, so high realized assists had an opportunity-volume component.",
+    "Champagnie's five 3PA were catch-and-shoot; miss from V2.1 attempted-volume projection cannot be attributed solely to shot-type substitution.",
+    "All seven five-player tracking categories passed matching game/player identities and field bounds.",
+    "193 player-matchup rows belong to game but defender assignment interpretation requires a schema check before causal attribution."
+  ],
+  "betting_result": {
+    "actual_wagers_verified": false,
+    "stake": null,
+    "odds": null,
+    "clv": null,
+    "roi": null,
+    "qualified_ev": null,
+    "notes": "No verified actual pregame bet or closing price; never backfill wager metrics."
+  },
+  "calibration": {
+    "status": "not_qualified_single_retrospective_event",
+    "requirements": [
+      "chronologically frozen output before tip",
+      "independently verified prices",
+      "multi-game holdout",
+      "reliability/Brier/MAE tracking"
+    ]
+  },
+  "tags": [
+    "SAS_CLE_20261215",
+    "POSTGAME_TRACKING_RECOVERED",
+    "CASTLE_POTENTIAL_ASSISTS_20",
+    "CHAMPAGNIE_CATCHSHOOT_3PA_5",
+    "ROTATION_CONDITIONING_REVIEW",
+    "RETROSPECTIVE_NOT_PROSPECTIVE"
+  ]
+}
