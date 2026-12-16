@@ -1,0 +1,44 @@
+name: SharpEdge SAS TOR Frozen Opportunity Monte Carlo V1
+on:
+  push:
+    branches:
+      - sharpedge/sastor-opportunity-mc-v1-20261216
+    paths:
+      - sharpedge_sastor_opportunity_mc_v1.py
+      - .github/workflows/sharpedge_sastor_opportunity_mc_v1.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download exact frozen SAS-TOR pregame research artifact
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '17050443642'
+          run-id: '49908366914'
+          github-token: ${{ github.token }}
+          path: frozen-sastor
+      - name: Validate immutable source and deterministic arithmetic
+        run: |
+          python3 -m py_compile sharpedge_sastor_opportunity_mc_v1.py
+          python3 - <<'PY'
+          import sharpedge_sastor_opportunity_mc_v1 as m
+          m.self_test()
+          report, observations, pace = m.load_frozen(__import__("pathlib").Path("frozen-sastor/sharpedge-sastor-20261216-frozen-pregame-research"))
+          assert len(observations) == 10 and 0.90 <= pace <= 1.10
+          print("FROZEN SOURCE VALIDATION PASS", len(observations), "games; pace factor", round(pace,5))
+          PY
+      - name: Generate four injury-conditional research distributions offline
+        run: |
+          python3 sharpedge_sastor_opportunity_mc_v1.py frozen-sastor/sharpedge-sastor-20261216-frozen-pregame-research sastor-opportunity-mc-v1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sharpedge-sastor-opportunity-monte-carlo-research-v1
+          path: sastor-opportunity-mc-v1/
+          if-no-files-found: warn
