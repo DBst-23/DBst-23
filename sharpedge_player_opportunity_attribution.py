@@ -55,13 +55,13 @@ def interval_bernoulli(k,n):
     return [max(0,mid-half),min(1,mid+half)]
 
 def summarize(rows,metric,threshold=None,seed=20261215):
-    vals=sorted(float(r[metric]) for r in rows)
-    if not vals: return {"n":0,"status":"unavailable"}
+    vals=sorted(float(r[metric]) for r in rows if r[metric] is not None)
+    if not vals: return {"n":0,"missing":len(rows),"status":"unavailable"}
     n=len(vals)
     rng=random.Random(seed+sum(ord(c) for c in metric)+n)
     boot=[sum(vals[rng.randrange(n)] for _ in range(n))/n for _ in range(2000)]
     boot.sort()
-    d={"n":n,"mean":st.mean(vals),"median":st.median(vals),
+    d={"n":n,"missing":len(rows)-n,"mean":st.mean(vals),"median":st.median(vals),
        "sample_sd":st.stdev(vals) if n>1 else None,
        "min":min(vals),"max":max(vals),
        "empirical_p10":vals[max(0,math.ceil(.1*n)-1)],
@@ -80,8 +80,9 @@ def summarize_group(rows):
     result["metrics"]={m:summarize(rows,m,7.5 if m=="assists" else (2.5 if m=="catch_shoot_3pm" else None)) for m in METRICS}
     result["per36"]={}
     for m in ("assists","potential_assists","catch_shoot_3pa","catch_shoot_3pm","passes_made"):
-        a=[r[m]/r["minutes"]*36 for r in rows]
-        result["per36"][m]={"mean":st.mean(a),"median":st.median(a)}
+        a=[r[m]/r["minutes"]*36 for r in rows if r[m] is not None]
+        result["per36"][m]={"n":len(a),"missing":len(rows)-len(a),
+            "mean":st.mean(a) if a else None,"median":st.median(a) if a else None}
     return result
 
 def main(root,out,rank_path):
@@ -123,11 +124,14 @@ def main(root,out,rank_path):
                       (u["pull_up_fg3_a"],"pull3a"),(u["pull_up_fg3_m"],"pull3m"),
                       (p["potential_ast"],"potential_ast"),(p["ast"],"ast"),
                       (p["passes_made"],"passes_made"),(p["passes_received"],"passes_received")]:
-            nonnegative(v,lab)
-        require(c["catch_shoot_fg3_m"]<=c["catch_shoot_fg3_a"] and
-                u["pull_up_fg3_m"]<=u["pull_up_fg3_a"],"shooting bound")
+            if v is not None: nonnegative(v,lab)
+        for prefix,rec in (("catch_shoot",c),("pull_up",u)):
+            require((rec[prefix+"_fg3_a"] is None)==(rec[prefix+"_fg3_m"] is None),
+                    "partial third-point record")
+            if rec[prefix+"_fg3_a"] is not None:
+                require(rec[prefix+"_fg3_m"]<=rec[prefix+"_fg3_a"] and
+                        rec[prefix+"_fg3_a"]<=bx["fg3a"],"3PA subgroup bound")
         require(p["ast"]<=p["potential_ast"]+5,"potential assist disagreement")
-        require(c["catch_shoot_fg3_a"]<=bx["fg3a"] and u["pull_up_fg3_a"]<=bx["fg3a"],"3PA subgroup bound")
         others=active[(game_id,team_id)]
         rec={"game_id":game_id,"team":"SAS" if team_id==SAS else "CLE","player_id":pid,
              "player":names[pid],"minutes":bx["minutes"],
@@ -159,6 +163,7 @@ def main(root,out,rank_path):
           "No prospective predictive probability, calibrated line edge, or EV computed.",
           "PropsMadness rank direction/metric and screenshot capture chronology unverified.",
           "Catch-and-shoot attempts are not confirmed corner-zone attempts.",
+          "Nullable shooting counts are not zeros; report missingness separately per statistic.",
           "Source captured pregame but external screenshot chronology is not verified.",
           "Team L10 games not each player's last ten appearances.",
           "Samples below three games marked too small to extrapolate."]}
