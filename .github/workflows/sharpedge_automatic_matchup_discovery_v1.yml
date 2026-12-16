@@ -1,0 +1,62 @@
+name: SharpEdge Automatic Matchup Discovery V1
+on:
+  push:
+    branches:
+      - sharpedge/automatic-matchup-discovery-v1-20261216
+    paths:
+      - sharpedge_matchup_discovery_v1.py
+      - sharpedge_slate_auto_snapshot_v1.py
+      - test_sharpedge_matchup_discovery_v1.py
+      - .github/workflows/sharpedge_automatic_matchup_discovery_v1.yml
+  workflow_dispatch:
+  schedule:
+    - cron: '0 16 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: sharpedge-automatic-matchup-discovery
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Offline safety and arithmetic tests
+        run: |
+          python3 -m py_compile sharpedge_matchup_discovery_v1.py sharpedge_slate_auto_snapshot_v1.py
+          python3 sharpedge_matchup_discovery_v1.py --selftest
+          python3 -m unittest -v test_sharpedge_matchup_discovery_v1
+  automatic_hunt:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull today's bounded BALLDONTLIE matchup source data
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+        run: |
+          python3 -u sharpedge_slate_auto_snapshot_v1.py
+      - name: Automatically discover both-direction player opportunity hypotheses
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from sharpedge_matchup_discovery_v1 import run
+          src=Path("automatic-matchup-discovery/slate_snapshot.json")
+          record=json.loads(src.read_text())
+          if record["status"] == "pregame_research_candidate":
+              run(src,Path("automatic-matchup-discovery"))
+          elif record["status"] == "no_games_to_scan":
+              print("EMPTY SLATE; no fabricated candidates")
+          else:
+              raise ValueError("Unqualified input, do not rank players: " + record["status"])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sharpedge-daily-matchup-research-quarantined
+          path: automatic-matchup-discovery/
+          if-no-files-found: warn
