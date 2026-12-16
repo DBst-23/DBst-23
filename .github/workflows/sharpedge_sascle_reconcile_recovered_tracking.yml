@@ -1,0 +1,40 @@
+name: SharpEdge SAS CLE Reconcile Recovered BALLDONTLIE Tracking
+on:
+  push:
+    branches:
+      - sharpedge/sascle-recovered-tracking-reconcile-20261216
+    paths:
+      - sharpedge_sascle_reconcile_recovered_tracking.py
+      - .github/workflows/sharpedge_sascle_reconcile_recovered_tracking.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download original score-reconciled postgame artifact
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '16968352987'
+          github-token: ${{ github.token }}
+          path: original-postgame
+      - name: Download newly recovered tracking artifact (specific successful retry)
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '17049118514'
+          github-token: ${{ github.token }}
+          path: recovered-tracking
+      - name: Validate player identities and tracking field bounds offline
+        run: |
+          python3 -m py_compile sharpedge_sascle_reconcile_recovered_tracking.py
+          python3 sharpedge_sascle_reconcile_recovered_tracking.py original-postgame recovered-tracking sascle-tracking-audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sharpedge-sascle-reconciled-advanced-observations
+          path: sascle-tracking-audit/
+          if-no-files-found: warn
