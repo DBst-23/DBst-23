@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - sharpedge/automatic-matchup-discovery-v1-20261216
+      - sharpedge/fix-discovery-batched-stats-20261216
     paths:
       - sharpedge_matchup_discovery_v1.py
       - sharpedge_slate_auto_snapshot_v1.py
