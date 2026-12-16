@@ -1,0 +1,33 @@
+name: SharpEdge Playtype Opportunity Diagnostic V1
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: sharpedge-defensive-vulnerability
+  cancel-in-progress: false
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sharpedge-normalized-profiles-research-v1
+          run-id: '49678616949'
+          github-token: ${{ github.token }}
+          path: normalized-input
+      - name: Run bounded source diagnostic
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+        run: |
+          python3 -m py_compile sharpedge_playtype_opportunity_diagnostic.py
+          python3 sharpedge_playtype_opportunity_diagnostic.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sharpedge-playtype-opportunity-quarantined-v1
+          path: opportunity-diagnostic/
+          if-no-files-found: warn
