@@ -22,6 +22,45 @@ def minutes(value):
     result=int(parts[0])+(int(parts[1])/60 if len(parts)==2 else 0)
     return result if 0<=result<=53 else None
 
+def fetch_selected_stats(selected, batch_size=5):
+    """Retrieve selected game boxes in bounded groups, with strict completeness.
+
+    Each query uses the existing 20-page guarded api.collect mechanism. The
+    per-game batch is small enough for typical NBA team player participation;
+    the function explicitly detects missing games, duplicate rows and ignored
+    game-ID filters rather than silently returning a partial source.
+    """
+    need(type(batch_size) is int and 1 <= batch_size <= 5,"invalid box batch size")
+    ids=sorted(selected)
+    need(ids and all(type(gid) is int for gid in ids),"invalid selected game IDs")
+    output=[]
+    seen_games=set()
+    seen_rows=set()
+    for index in range(0,len(ids),batch_size):
+        chunk=ids[index:index+batch_size]
+        label=f"recent_player_box_batch_{index//batch_size+1:02d}"
+        rows=api.collect("stats",{"game_ids[]":chunk,"period":0},OUT,label)
+        observed=set()
+        for item in rows:
+            game=item.get("game") or {}
+            player=item.get("player") or {}
+            gid=game.get("id")
+            pid=player.get("id")
+            need(gid in chunk,"stats endpoint returned game outside requested batch")
+            need(type(pid) is int,"stats endpoint omitted player identity")
+            key=(gid,pid)
+            need(key not in seen_rows,"duplicate player-game across box batches")
+            seen_rows.add(key)
+            observed.add(gid)
+        need(observed==set(chunk),
+             f"incomplete box batch {index//batch_size+1}: expected {chunk}, observed {sorted(observed)}")
+        seen_games.update(observed)
+        output.extend(rows)
+        print("BOX BATCH",index//batch_size+1,"games",len(chunk),
+              "rows",len(rows),flush=True)
+    need(seen_games==set(ids),"missing selected games in stats extraction")
+    return output
+
 def collect():
     OUT.mkdir(exist_ok=True)
     now=datetime.now(timezone.utc)
@@ -121,8 +160,11 @@ def collect():
             selected.update(gid for _,gid in arr[:5])
             if len(arr)<5:d["warnings"].append("fewer than five eligible games for "+team)
         need(selected,"no eligible historical games")
-        box=api.collect("stats",{"game_ids[]":sorted(selected),"period":0},
-                        OUT,"recent_player_box")
+        # BALLDONTLIE may paginate a full-slate player box cohort beyond the
+        # shared collector's twenty-page limit. Fetch a bounded game batch at a
+        # time. Every selected game must have at least one returned player row;
+        # otherwise fail closed, never rank a partial statistical cohort.
+        box=fetch_selected_stats(selected)
         game_ids={team:{gid for _,gid in arr[:5]} for team,arr in eligible.items()}
         seen=set()
         for row in box:
