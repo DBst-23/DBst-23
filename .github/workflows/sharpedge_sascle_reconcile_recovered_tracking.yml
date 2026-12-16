@@ -33,7 +33,7 @@ jobs:
       - name: Validate player identities and tracking field bounds offline
         run: |
           python3 -m py_compile sharpedge_sascle_reconcile_recovered_tracking.py
-          python3 sharpedge_sascle_reconcile_recovered_tracking.py original-postgame recovered-tracking sascle-tracking-audit
+          python3 sharpedge_sascle_reconcile_recovered_tracking.py original-postgame/sharpedge-sascle-postmortem-bdl-v1-quarantined recovered-tracking/sharpedge-sascle-postgame-missing-tracking-retry sascle-tracking-audit
       - uses: actions/upload-artifact@v4
         if: always()
         with:
