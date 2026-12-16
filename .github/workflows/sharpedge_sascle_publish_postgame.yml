@@ -1,0 +1,34 @@
+name: SharpEdge SAS CLE Offline Postgame Artifact Report V1
+on:
+  push:
+    branches:
+      - sharpedge/sascle-postmortem-bdl-v1-20261216
+    paths:
+      - .github/workflows/sharpedge_sascle_publish_postgame.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sharpedge-sascle-postmortem-bdl-v1-quarantined
+          run-id: '49732525927'
+          github-token: ${{ github.token }}
+          path: postgame-input
+      - name: Validate and publish offline postgame summary
+        run: |
+          python3 -m py_compile sharpedge_sascle_publish_postgame.py
+          python3 sharpedge_sascle_publish_postgame.py
+      - name: Commit source-verified research reports
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add research/sas_cle_20261215_bdl_postgame.json research/sas_cle_20261215_bdl_postgame.md
+          git commit -m "Publish SAS CLE validated advanced postgame artifact summaries"
+          git push origin HEAD:sharpedge/sascle-postmortem-bdl-v1-20261216

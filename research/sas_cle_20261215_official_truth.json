@@ -1,0 +1,116 @@
+{
+  "event": "SAS@CLE",
+  "date_local": "2026-12-15",
+  "arena": "Rocket Arena, Cleveland, OH",
+  "document": "NBA Official Scorer's Report, Final Box, 19-page gamebook, uploaded 2026-12-15",
+  "pdf_sha256": "06fb022ca427e2907ba01312cbeb9633c88c5f9c1db46ef591d9e87732e629ca",
+  "result": {
+    "visitor": "SAS",
+    "home": "CLE",
+    "visitor_points": 117,
+    "home_points": 113,
+    "periods": 4,
+    "overtime": false,
+    "quarter_scores": {
+      "SAS": [
+        34,
+        31,
+        24,
+        28
+      ],
+      "CLE": [
+        34,
+        25,
+        28,
+        26
+      ]
+    }
+  },
+  "focus": {
+    "Stephon Castle": {
+      "team": "SAS",
+      "min": "35:49",
+      "pts": 23,
+      "reb": 6,
+      "ast": 14,
+      "fgm": 8,
+      "fga": 18,
+      "fg3m": 3,
+      "fg3a": 7,
+      "ftm": 4,
+      "fta": 8
+    },
+    "Julian Champagnie": {
+      "team": "SAS",
+      "min": "32:06",
+      "pts": 6,
+      "reb": 4,
+      "ast": 2,
+      "fgm": 1,
+      "fga": 6,
+      "fg3m": 1,
+      "fg3a": 5,
+      "ftm": 3,
+      "fta": 3
+    },
+    "Victor Wembanyama": {
+      "team": "SAS",
+      "min": "30:59",
+      "pts": 39,
+      "reb": 12,
+      "ast": 1,
+      "fgm": 14,
+      "fga": 27,
+      "fg3m": 2,
+      "fg3a": 5,
+      "ftm": 9,
+      "fta": 10
+    },
+    "Devin Vassell": {
+      "team": "SAS",
+      "min": "36:06",
+      "pts": 16,
+      "reb": 2,
+      "ast": 0,
+      "fgm": 6,
+      "fga": 11,
+      "fg3m": 2,
+      "fg3a": 5,
+      "ftm": 2,
+      "fta": 4
+    },
+    "Donovan Mitchell": {
+      "team": "CLE",
+      "min": "36:25",
+      "pts": 23,
+      "reb": 6,
+      "ast": 7,
+      "fgm": 8,
+      "fga": 20,
+      "fg3m": 2,
+      "fg3a": 7,
+      "ftm": 5,
+      "fta": 6
+    }
+  },
+  "injury_status": {
+    "SAS_inactive": [
+      "De'Aaron Fox",
+      "Dylan Harper",
+      "Keldon Johnson",
+      "Luke Kornet",
+      "Quaintance"
+    ],
+    "CLE_inactive": [
+      "Austin",
+      "Diop",
+      "Nae'Qwan Tomlin",
+      "Udeh Jr."
+    ]
+  },
+  "notes": [
+    "Official scorer reports Castle tied a career-high 14 assists.",
+    "No overtime; regulation-only settlement."
+  ],
+  "source_role": "independent postgame ground truth; not pregame feature input"
+}
