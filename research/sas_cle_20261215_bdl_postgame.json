@@ -1,0 +1,628 @@
+{
+  "event": "SAS@CLE",
+  "date": "2026-12-15",
+  "game_id": 21718275,
+  "status": "postgame_advanced_partial_validated",
+  "source_run": 49732525927,
+  "source_artifact": 16968352987,
+  "source_pdf_sha256": "06fb022ca427e2907ba01312cbeb9633c88c5f9c1db46ef591d9e87732e629ca",
+  "requests_including_retries": 14,
+  "feed_statuses": {
+    "games": "reconciled",
+    "box": "reconciled",
+    "passing": "unavailable_or_delayed",
+    "catchshoot": "unavailable_or_delayed",
+    "pullupshot": "unavailable_or_delayed",
+    "drives": "unavailable_or_delayed",
+    "possessions": "unavailable_or_delayed",
+    "rebounding": "unavailable_or_delayed",
+    "shot_defense": "unavailable_or_delayed",
+    "v2_advanced": "complete_candidate",
+    "player_matchups": "unavailable_or_delayed",
+    "lineup_stats": "complete_candidate",
+    "shot_charts": "complete_candidate"
+  },
+  "coverage": {
+    "v2_advanced_focus": 5,
+    "lineup_rows": 31,
+    "lineup_rows_by_team": {
+      "SAS": 18,
+      "CLE": 13
+    },
+    "shot_attempts": 167
+  },
+  "focus": {
+    "Donovan Mitchell": {
+      "player_id": 322,
+      "official": {
+        "team": "CLE",
+        "min": "36:25",
+        "pts": 23,
+        "reb": 6,
+        "ast": 7,
+        "fgm": 8,
+        "fga": 20,
+        "fg3m": 2,
+        "fg3a": 7,
+        "ftm": 5,
+        "fta": 6
+      },
+      "v2_advanced": {
+        "usage_percentage": 0.329,
+        "estimated_usage_percentage": 0.329,
+        "assist_percentage": 0.35,
+        "assist_ratio": 20.6,
+        "assist_to_turnover": 1.75,
+        "offensive_rating": 115.8,
+        "defensive_rating": 114.3,
+        "net_rating": 1.5,
+        "pace": 100.83,
+        "possessions": 76,
+        "touches": null,
+        "passes": null,
+        "distance": null,
+        "speed": null,
+        "points_paint": 10,
+        "points_fast_break": 4,
+        "points_second_chance": 2,
+        "contested_fga": null,
+        "uncontested_fga": null,
+        "rebound_chances_total": null,
+        "rebound_chances_def": null,
+        "rebound_chances_off": null,
+        "deflections": null,
+        "pct_3pa": 0.25,
+        "pct_points": 0.261,
+        "pct_assisted_3pt": 0.5,
+        "pct_unassisted_3pt": 0.5,
+        "switches_on": null,
+        "data_present_fields": [
+          "usage_percentage",
+          "estimated_usage_percentage",
+          "assist_percentage",
+          "assist_ratio",
+          "assist_to_turnover",
+          "offensive_rating",
+          "defensive_rating",
+          "net_rating",
+          "pace",
+          "possessions",
+          "points_paint",
+          "points_fast_break",
+          "points_second_chance",
+          "pct_3pa",
+          "pct_points",
+          "pct_assisted_3pt",
+          "pct_unassisted_3pt"
+        ]
+      },
+      "shot_chart": {
+        "fga": 20,
+        "fgm": 8,
+        "fg3a": 7,
+        "fg3m": 2,
+        "shot_zone_basic": {
+          "Above the Break 3": 7,
+          "Mid-Range": 5,
+          "Restricted Area": 3,
+          "In The Paint (Non-RA)": 5
+        },
+        "attempts_by_period": {
+          "1": 2,
+          "2": 3,
+          "3": 7,
+          "4": 8
+        },
+        "made_by_period": {
+          "1": 1,
+          "2": 1,
+          "3": 3,
+          "4": 3
+        }
+      },
+      "shot_chart_box_reconciliation": "pass",
+      "shot_chart_mismatches": {}
+    },
+    "Julian Champagnie": {
+      "player_id": 38017649,
+      "official": {
+        "team": "SAS",
+        "min": "32:06",
+        "pts": 6,
+        "reb": 4,
+        "ast": 2,
+        "fgm": 1,
+        "fga": 6,
+        "fg3m": 1,
+        "fg3a": 5,
+        "ftm": 3,
+        "fta": 3
+      },
+      "v2_advanced": {
+        "usage_percentage": 0.092,
+        "estimated_usage_percentage": 0.092,
+        "assist_percentage": 0.08,
+        "assist_ratio": 22.2,
+        "assist_to_turnover": 0,
+        "offensive_rating": 115.9,
+        "defensive_rating": 108.6,
+        "net_rating": 7.4,
+        "pace": 103.93,
+        "possessions": 69,
+        "touches": null,
+        "passes": null,
+        "distance": null,
+        "speed": null,
+        "points_paint": 0,
+        "points_fast_break": 0,
+        "points_second_chance": 0,
+        "contested_fga": null,
+        "uncontested_fga": null,
+        "rebound_chances_total": null,
+        "rebound_chances_def": null,
+        "rebound_chances_off": null,
+        "deflections": null,
+        "pct_3pa": 0.227,
+        "pct_points": 0.075,
+        "pct_assisted_3pt": 1,
+        "pct_unassisted_3pt": 0,
+        "switches_on": null,
+        "data_present_fields": [
+          "usage_percentage",
+          "estimated_usage_percentage",
+          "assist_percentage",
+          "assist_ratio",
+          "assist_to_turnover",
+          "offensive_rating",
+          "defensive_rating",
+          "net_rating",
+          "pace",
+          "possessions",
+          "points_paint",
+          "points_fast_break",
+          "points_second_chance",
+          "pct_3pa",
+          "pct_points",
+          "pct_assisted_3pt",
+          "pct_unassisted_3pt"
+        ]
+      },
+      "shot_chart": {
+        "fga": 6,
+        "fgm": 1,
+        "fg3a": 5,
+        "fg3m": 1,
+        "shot_zone_basic": {
+          "Above the Break 3": 5,
+          "Restricted Area": 1
+        },
+        "attempts_by_period": {
+          "1": 2,
+          "2": 1,
+          "3": 2,
+          "4": 1
+        },
+        "made_by_period": {
+          "1": 1,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        }
+      },
+      "shot_chart_box_reconciliation": "pass",
+      "shot_chart_mismatches": {}
+    },
+    "Victor Wembanyama": {
+      "player_id": 56677822,
+      "official": {
+        "team": "SAS",
+        "min": "30:59",
+        "pts": 39,
+        "reb": 12,
+        "ast": 1,
+        "fgm": 14,
+        "fga": 27,
+        "fg3m": 2,
+        "fg3a": 5,
+        "ftm": 9,
+        "fta": 10
+      },
+      "v2_advanced": {
+        "usage_percentage": 0.432,
+        "estimated_usage_percentage": 0.432,
+        "assist_percentage": 0.1,
+        "assist_ratio": 3,
+        "assist_to_turnover": 1,
+        "offensive_rating": 110.6,
+        "defensive_rating": 114.9,
+        "net_rating": -4.3,
+        "pace": 103.02,
+        "possessions": 66,
+        "touches": null,
+        "passes": null,
+        "distance": null,
+        "speed": null,
+        "points_paint": 16,
+        "points_fast_break": 5,
+        "points_second_chance": 4,
+        "contested_fga": null,
+        "uncontested_fga": null,
+        "rebound_chances_total": null,
+        "rebound_chances_def": null,
+        "rebound_chances_off": null,
+        "deflections": null,
+        "pct_3pa": 0.227,
+        "pct_points": 0.534,
+        "pct_assisted_3pt": 1,
+        "pct_unassisted_3pt": 0,
+        "switches_on": null,
+        "data_present_fields": [
+          "usage_percentage",
+          "estimated_usage_percentage",
+          "assist_percentage",
+          "assist_ratio",
+          "assist_to_turnover",
+          "offensive_rating",
+          "defensive_rating",
+          "net_rating",
+          "pace",
+          "possessions",
+          "points_paint",
+          "points_fast_break",
+          "points_second_chance",
+          "pct_3pa",
+          "pct_points",
+          "pct_assisted_3pt",
+          "pct_unassisted_3pt"
+        ]
+      },
+      "shot_chart": {
+        "fga": 27,
+        "fgm": 14,
+        "fg3a": 5,
+        "fg3m": 2,
+        "shot_zone_basic": {
+          "Restricted Area": 9,
+          "Above the Break 3": 5,
+          "In The Paint (Non-RA)": 3,
+          "Mid-Range": 10
+        },
+        "attempts_by_period": {
+          "1": 4,
+          "2": 7,
+          "3": 6,
+          "4": 10
+        },
+        "made_by_period": {
+          "1": 1,
+          "2": 3,
+          "3": 3,
+          "4": 7
+        }
+      },
+      "shot_chart_box_reconciliation": "pass",
+      "shot_chart_mismatches": {}
+    },
+    "Devin Vassell": {
+      "player_id": 3547246,
+      "official": {
+        "team": "SAS",
+        "min": "36:06",
+        "pts": 16,
+        "reb": 2,
+        "ast": 0,
+        "fgm": 6,
+        "fga": 11,
+        "fg3m": 2,
+        "fg3a": 5,
+        "ftm": 2,
+        "fta": 4
+      },
+      "v2_advanced": {
+        "usage_percentage": 0.153,
+        "estimated_usage_percentage": 0.153,
+        "assist_percentage": 0,
+        "assist_ratio": 0,
+        "assist_to_turnover": 0,
+        "offensive_rating": 101.3,
+        "defensive_rating": 115,
+        "net_rating": -13.7,
+        "pace": 104.38,
+        "possessions": 77,
+        "touches": null,
+        "passes": null,
+        "distance": null,
+        "speed": null,
+        "points_paint": 6,
+        "points_fast_break": 0,
+        "points_second_chance": 9,
+        "contested_fga": null,
+        "uncontested_fga": null,
+        "rebound_chances_total": null,
+        "rebound_chances_def": null,
+        "rebound_chances_off": null,
+        "deflections": null,
+        "pct_3pa": 0.2,
+        "pct_points": 0.205,
+        "pct_assisted_3pt": 1,
+        "pct_unassisted_3pt": 0,
+        "switches_on": null,
+        "data_present_fields": [
+          "usage_percentage",
+          "estimated_usage_percentage",
+          "assist_percentage",
+          "assist_ratio",
+          "assist_to_turnover",
+          "offensive_rating",
+          "defensive_rating",
+          "net_rating",
+          "pace",
+          "possessions",
+          "points_paint",
+          "points_fast_break",
+          "points_second_chance",
+          "pct_3pa",
+          "pct_points",
+          "pct_assisted_3pt",
+          "pct_unassisted_3pt"
+        ]
+      },
+      "shot_chart": {
+        "fga": 11,
+        "fgm": 6,
+        "fg3a": 5,
+        "fg3m": 2,
+        "shot_zone_basic": {
+          "In The Paint (Non-RA)": 4,
+          "Above the Break 3": 3,
+          "Left Corner 3": 1,
+          "Mid-Range": 2,
+          "Right Corner 3": 1
+        },
+        "attempts_by_period": {
+          "1": 2,
+          "2": 4,
+          "3": 4,
+          "4": 1
+        },
+        "made_by_period": {
+          "1": 2,
+          "2": 2,
+          "3": 2,
+          "4": 0
+        }
+      },
+      "shot_chart_box_reconciliation": "pass",
+      "shot_chart_mismatches": {}
+    },
+    "Stephon Castle": {
+      "player_id": 1028025261,
+      "official": {
+        "team": "SAS",
+        "min": "35:49",
+        "pts": 23,
+        "reb": 6,
+        "ast": 14,
+        "fgm": 8,
+        "fga": 18,
+        "fg3m": 3,
+        "fg3a": 7,
+        "ftm": 4,
+        "fta": 8
+      },
+      "v2_advanced": {
+        "usage_percentage": 0.333,
+        "estimated_usage_percentage": 0.333,
+        "assist_percentage": 0.56,
+        "assist_ratio": 34.1,
+        "assist_to_turnover": 2.8,
+        "offensive_rating": 117.6,
+        "defensive_rating": 113.5,
+        "net_rating": 4.1,
+        "pace": 99.18,
+        "possessions": 74,
+        "touches": null,
+        "passes": null,
+        "distance": null,
+        "speed": null,
+        "points_paint": 10,
+        "points_fast_break": 4,
+        "points_second_chance": 0,
+        "contested_fga": null,
+        "uncontested_fga": null,
+        "rebound_chances_total": null,
+        "rebound_chances_def": null,
+        "rebound_chances_off": null,
+        "deflections": null,
+        "pct_3pa": 0.304,
+        "pct_points": 0.264,
+        "pct_assisted_3pt": 1,
+        "pct_unassisted_3pt": 0,
+        "switches_on": null,
+        "data_present_fields": [
+          "usage_percentage",
+          "estimated_usage_percentage",
+          "assist_percentage",
+          "assist_ratio",
+          "assist_to_turnover",
+          "offensive_rating",
+          "defensive_rating",
+          "net_rating",
+          "pace",
+          "possessions",
+          "points_paint",
+          "points_fast_break",
+          "points_second_chance",
+          "pct_3pa",
+          "pct_points",
+          "pct_assisted_3pt",
+          "pct_unassisted_3pt"
+        ]
+      },
+      "shot_chart": {
+        "fga": 18,
+        "fgm": 8,
+        "fg3a": 7,
+        "fg3m": 3,
+        "shot_zone_basic": {
+          "Restricted Area": 1,
+          "Mid-Range": 5,
+          "In The Paint (Non-RA)": 5,
+          "Above the Break 3": 5,
+          "Right Corner 3": 2
+        },
+        "attempts_by_period": {
+          "1": 6,
+          "2": 6,
+          "3": 3,
+          "4": 3
+        },
+        "made_by_period": {
+          "1": 4,
+          "2": 2,
+          "3": 1,
+          "4": 1
+        }
+      },
+      "shot_chart_box_reconciliation": "pass",
+      "shot_chart_mismatches": {}
+    }
+  },
+  "top_lineups": [
+    {
+      "team": "CLE",
+      "player_ids": [
+        9,
+        192,
+        322,
+        3547299,
+        17896076
+      ],
+      "minutes": 19,
+      "possessions": 40,
+      "off_rating": 120,
+      "def_rating": 102.5,
+      "net_rating": 17.5,
+      "pace": 102.31
+    },
+    {
+      "team": "SAS",
+      "player_ids": [
+        3547246,
+        38017649,
+        56677822,
+        1028025261,
+        1057271360
+      ],
+      "minutes": 10,
+      "possessions": 19,
+      "off_rating": 131.6,
+      "def_rating": 150,
+      "net_rating": -18.4,
+      "pace": 89.55
+    },
+    {
+      "team": "CLE",
+      "player_ids": [
+        322,
+        17896076,
+        38017721,
+        1028028993,
+        1091467074
+      ],
+      "minutes": 8,
+      "possessions": 16,
+      "off_rating": 100,
+      "def_rating": 141.2,
+      "net_rating": -41.2,
+      "pace": 100.25
+    },
+    {
+      "team": "SAS",
+      "player_ids": [
+        30,
+        666767,
+        38017649,
+        56677822,
+        1057271360
+      ],
+      "minutes": 5,
+      "possessions": 10,
+      "off_rating": 140,
+      "def_rating": 50,
+      "net_rating": 90,
+      "pace": 105.49
+    },
+    {
+      "team": "CLE",
+      "player_ids": [
+        9,
+        192,
+        3547299,
+        38017721,
+        1057848025
+      ],
+      "minutes": 4,
+      "possessions": 8,
+      "off_rating": 75,
+      "def_rating": 122.2,
+      "net_rating": -47.2,
+      "pace": 101.58
+    },
+    {
+      "team": "SAS",
+      "player_ids": [
+        200,
+        3547246,
+        1028025261,
+        1057271360,
+        1091363216
+      ],
+      "minutes": 4,
+      "possessions": 9,
+      "off_rating": 100,
+      "def_rating": 80,
+      "net_rating": 20,
+      "pace": 109
+    },
+    {
+      "team": "SAS",
+      "player_ids": [
+        200,
+        3547246,
+        1028025261,
+        1091363216,
+        1091464155
+      ],
+      "minutes": 4,
+      "possessions": 7,
+      "off_rating": 114.3,
+      "def_rating": 75,
+      "net_rating": 39.3,
+      "pace": 96
+    },
+    {
+      "team": "SAS",
+      "player_ids": [
+        200,
+        38017649,
+        1028025261,
+        1057271360,
+        1091363216
+      ],
+      "minutes": 4,
+      "possessions": 6,
+      "off_rating": 183.3,
+      "def_rating": 75,
+      "net_rating": 108.3,
+      "pace": 92.05
+    }
+  ],
+  "caveats": [
+    "Official box reconciled independently; no overtime.",
+    "Absent passing/catchshoot/pullup/drives/possession/rebounding tracking is unavailable, not zero.",
+    "No catch-and-shoot/potential-assist or exact defensive-scheme attribution yet.",
+    "These are observed postgame metrics, never frozen pregame features.",
+    "No model/market probability or EV re-estimation in this artifact."
+  ]
+}
