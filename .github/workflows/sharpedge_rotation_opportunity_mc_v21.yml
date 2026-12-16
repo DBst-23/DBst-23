@@ -1,0 +1,31 @@
+name: SharpEdge Rotation Opportunity Monte Carlo Research V2.1
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sharpedge-player-opportunity-attribution-research-v1
+          run-id: '49692791895'
+          github-token: ${{ github.token }}
+          path: frozen-attribution
+      - name: Run deterministic source and arithmetic tests
+        run: |
+          python3 -m py_compile sharpedge_rotation_opportunity_mc_v21.py test_sharpedge_rotation_opportunity_mc_v21.py
+          python3 test_sharpedge_rotation_opportunity_mc_v21.py frozen-attribution
+      - name: Run frozen research simulation
+        run: |
+          python3 sharpedge_rotation_opportunity_mc_v21.py frozen-attribution rotation-monte-carlo-v21
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sharpedge-rotation-opportunity-monte-carlo-research-v21
+          path: rotation-monte-carlo-v21/
+          if-no-files-found: warn
