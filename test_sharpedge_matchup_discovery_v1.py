@@ -1,5 +1,6 @@
 """Offline contract tests for daily matchup hunt, zero provider requests."""
 import copy,unittest
+from unittest.mock import patch
 import sharpedge_matchup_discovery_v1 as d
 import sharpedge_slate_auto_snapshot_v1 as collector
 from datetime import date
@@ -53,6 +54,40 @@ class Discovery(unittest.TestCase):
     def test_missing_player_field(self):
         x=fixture();x["historical_player_games"][0]["ast"]=None
         with self.assertRaisesRegex(ValueError,"missing/nonfinite"):d.discover(x)
+    def test_batches_complete_and_not_oversized(self):
+        selected={101,102,103,104,105,106,107}
+        calls=[]
+        def fake(path, params, output_dir, label):
+            self.assertEqual(path,"stats")
+            ids=params["game_ids[]"]
+            self.assertLessEqual(len(ids),5)
+            calls.append(ids)
+            return [{"game":{"id":gid},"player":{"id":500+gid}} for gid in ids]
+        with patch.object(collector.api,"collect",side_effect=fake):
+            rows=collector.fetch_selected_stats(selected)
+        self.assertEqual(len(rows),len(selected))
+        self.assertEqual(len(calls),2)
+    def test_partial_batch_fails_closed(self):
+        def fake(path,params,output_dir,label):
+            ids=params["game_ids[]"]
+            return [{"game":{"id":gid},"player":{"id":gid+500}} for gid in ids[:-1]]
+        with patch.object(collector.api,"collect",side_effect=fake):
+            with self.assertRaisesRegex(ValueError,"incomplete box batch"):
+                collector.fetch_selected_stats({101,102,103})
+    def test_wrong_game_filter_fails_closed(self):
+        def fake(path,params,output_dir,label):
+            return [{"game":{"id":999},"player":{"id":501}}]
+        with patch.object(collector.api,"collect",side_effect=fake):
+            with self.assertRaisesRegex(ValueError,"outside requested batch"):
+                collector.fetch_selected_stats({101,102})
+    def test_duplicate_stats_fail_closed(self):
+        def fake(path,params,output_dir,label):
+            gid=params["game_ids[]"][0]
+            row={"game":{"id":gid},"player":{"id":501}}
+            return [row,row]
+        with patch.object(collector.api,"collect",side_effect=fake):
+            with self.assertRaisesRegex(ValueError,"duplicate player-game"):
+                collector.fetch_selected_stats({101})
     def test_season_rollover(self):
         self.assertEqual(collector.season_for(date(2026,12,16)),2026)
         self.assertEqual(collector.season_for(date(2027,4,1)),2026)
