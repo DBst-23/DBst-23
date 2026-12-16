@@ -39,15 +39,34 @@ def main():
                 entry.update(status="blocked",reason=str(e))
                 if any(s in str(e) for s in ("budget","deadline","HTTP 429")): raise
             print(label,entry["status"],entry.get("rows"),flush=True)
+        # Resolve team IDs from the hash-pinned frozen source; no /teams API call.
+        identity_path=Path("defense-input/general_advanced_page_1.json")
+        identity_bytes=identity_path.read_bytes()
+        api.require(hashlib.sha256(identity_bytes).hexdigest() ==
+                    d["input_sha256"]["general_advanced_page_1.json"],
+                    "frozen team source hash mismatch")
+        identity=json.loads(identity_bytes)
+        api.require(identity.get("meta",{}).get("next_cursor") is None,
+                    "incomplete frozen team identity page")
         team_ids={}
-        def teams(rows):
-            for r in rows:
-                if r["abbreviation"] in TEAMS: team_ids[r["abbreviation"]]=r["id"]
-            api.require(set(team_ids)==TEAMS,"team identity")
-            return {"status":"complete","team_ids":team_ids}
-        probe("team_identity","teams",{},teams)
-        api.require(set(team_ids)==TEAMS,"team identity unavailable")
-        tids=sorted(team_ids.values())
+        all_ids=set()
+        for r in identity["data"]:
+            t=r["team"]["abbreviation"]
+            tid=r["team"]["id"]
+            api.require(t not in team_ids and type(tid) is int and tid not in all_ids,
+                        "duplicate or invalid frozen team identity")
+            api.require(r["season"]==2026 and r["season_type"]=="regular",
+                        "frozen team identity season mismatch")
+            team_ids[t]=tid
+            all_ids.add(tid)
+        api.require(len(identity["data"])==30 and set(team_ids)==api.TEAMS,
+                    "incomplete frozen 30-team identity cohort")
+        report["probes"]["team_identity"]={
+            "status":"complete_from_frozen_source","api_attempts":0,
+            "source":"general_advanced_page_1.json",
+            "sha256":hashlib.sha256(identity_bytes).hexdigest(),
+            "teams":{t:team_ids[t] for t in sorted(TEAMS)}}
+        tids=sorted(team_ids[t] for t in TEAMS)
         common={"team_ids[]":tids,"season":2026,"season_type":"regular"}
         def direction(rows):
             found={r["team"]["abbreviation"] for r in rows}
