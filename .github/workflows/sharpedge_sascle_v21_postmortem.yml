@@ -33,7 +33,7 @@ jobs:
       - name: Download frozen V2.0 Monte Carlo from GitHub
         uses: actions/download-artifact@v4
         with:
-          name: sharpedge-bdl-monte-carlo-research-v1
+          name: sharpedge-monte-carlo-research-v1
           run-id: '49519046829'
           github-token: ${{ github.token }}
           path: frozen-v20
