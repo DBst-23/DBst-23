@@ -1,0 +1,80 @@
+name: SharpEdge SAS CLE V2.1 Retrospective Audit and Tracking Retry
+on:
+  push:
+    branches:
+      - sharpedge/sascle-v21-forecast-audit-20261216
+    paths:
+      - sharpedge_sascle_v21_audit.py
+      - sharpedge_sascle_tracking_retry.py
+      - .github/workflows/sharpedge_sascle_v21_postmortem.yml
+  workflow_dispatch:
+  schedule:
+    - cron: '0 8,20 * * *'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: sharpedge-sascle-v21-postmortem
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download frozen V2.1 Monte Carlo from GitHub
+        uses: actions/download-artifact@v4
+        with:
+          name: sharpedge-rotation-opportunity-monte-carlo-research-v21
+          run-id: '49694903916'
+          github-token: ${{ github.token }}
+          path: frozen-v21
+      - name: Download frozen V2.0 Monte Carlo from GitHub
+        uses: actions/download-artifact@v4
+        with:
+          name: sharpedge-bdl-monte-carlo-research-v1
+          run-id: '49519046829'
+          github-token: ${{ github.token }}
+          path: frozen-v20
+      - name: Download prior independent postgame reconciliation
+        uses: actions/download-artifact@v4
+        with:
+          name: sharpedge-sascle-postmortem-bdl-v1-quarantined
+          run-id: '49732525927'
+          github-token: ${{ github.token }}
+          path: frozen-postgame
+      - name: Run source-hash-locked retrospective error audit
+        run: |
+          python3 -m py_compile sharpedge_sascle_v21_audit.py
+          python3 sharpedge_sascle_v21_audit.py frozen-v21 frozen-v20 frozen-postgame sascle-v21-audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sharpedge-sascle-v21-single-game-retrospective-audit
+          path: sascle-v21-audit/
+          if-no-files-found: warn
+  retry_tracking:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download prior verified postgame artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: sharpedge-sascle-postmortem-bdl-v1-quarantined
+          run-id: '49732525927'
+          github-token: ${{ github.token }}
+          path: frozen-postgame
+      - name: Retry only missing BALLDONTLIE advanced tracking categories
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+        run: |
+          python3 -m py_compile sharpedge_sascle_tracking_retry.py
+          python3 -u sharpedge_sascle_tracking_retry.py frozen-postgame/summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sharpedge-sascle-postgame-missing-tracking-retry
+          path: sascle-tracking-retry/
+          if-no-files-found: warn
