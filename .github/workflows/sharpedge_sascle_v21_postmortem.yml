@@ -6,6 +6,7 @@ on:
     paths:
       - sharpedge_sascle_v21_audit.py
       - sharpedge_sascle_tracking_retry.py
+      - test_sharpedge_sascle_v21_audit.py
       - .github/workflows/sharpedge_sascle_v21_postmortem.yml
   workflow_dispatch:
   schedule:
@@ -46,7 +47,8 @@ jobs:
           path: frozen-postgame
       - name: Run source-hash-locked retrospective error audit
         run: |
-          python3 -m py_compile sharpedge_sascle_v21_audit.py
+          python3 -m py_compile sharpedge_sascle_v21_audit.py sharpedge_sascle_tracking_retry.py test_sharpedge_sascle_v21_audit.py
+          python3 test_sharpedge_sascle_v21_audit.py
           python3 sharpedge_sascle_v21_audit.py frozen-v21 frozen-v20 frozen-postgame sascle-v21-audit
       - uses: actions/upload-artifact@v4
         if: always()
