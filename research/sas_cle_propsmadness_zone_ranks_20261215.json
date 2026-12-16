@@ -1,0 +1,65 @@
+{
+  "schema": "sharpedge.user_supplied_zone_rank_snapshot.v1",
+  "source": "user_supplied_PropsMadness_screenshots",
+  "matchup": "SAS@CLE",
+  "season": "2026-27",
+  "captured_at": null,
+  "capture_note": "Timestamp not independently established. Screenshots provided in conversation; do not assume original pregame availability.",
+  "metric_name": null,
+  "metric_note": "Screenshot shows integer zone ranks only. Rank definition, sign, and whether attempt volume or shooting efficiency is ranked are not independently established. Preserve original visual ranks without inferring vulnerability direction.",
+  "orientation_note": "visual_left_corner/right_corner reflect screenshot left/right, not verified court attacking orientation.",
+  "teams": {
+    "CLE": {
+      "season": {
+        "visual_left_corner": 18,
+        "visual_right_corner": 29,
+        "restricted_area": 25,
+        "paint_non_restricted": 4,
+        "midrange": 24,
+        "above_break_perimeter": 24
+      },
+      "L10": {
+        "visual_left_corner": 27,
+        "visual_right_corner": 30,
+        "restricted_area": 25,
+        "paint_non_restricted": 4,
+        "midrange": 21,
+        "above_break_perimeter": 21
+      },
+      "L5": {
+        "visual_left_corner": 25,
+        "visual_right_corner": 21,
+        "restricted_area": 21,
+        "paint_non_restricted": 6,
+        "midrange": 25,
+        "above_break_perimeter": 17
+      }
+    },
+    "SAS": {
+      "season": {
+        "visual_left_corner": 5,
+        "visual_right_corner": 6,
+        "restricted_area": 4,
+        "paint_non_restricted": 22,
+        "midrange": 27,
+        "above_break_perimeter": 11
+      },
+      "L10": {
+        "visual_left_corner": 4,
+        "visual_right_corner": 14,
+        "restricted_area": 9,
+        "paint_non_restricted": 21,
+        "midrange": 23,
+        "above_break_perimeter": 15
+      },
+      "L5": {
+        "visual_left_corner": 12,
+        "visual_right_corner": 16,
+        "restricted_area": 17,
+        "paint_non_restricted": 23,
+        "midrange": 25,
+        "above_break_perimeter": 3
+      }
+    }
+  }
+}

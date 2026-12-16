@@ -1,0 +1,28 @@
+name: SharpEdge Player Opportunity Attribution Research V1
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  attribute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sharpedge-playtype-opportunity-quarantined-v1
+          run-id: '49685209745'
+          github-token: ${{ github.token }}
+          path: frozen-opportunity
+      - name: Offline attribution and source integrity checks
+        run: |
+          python3 -m py_compile sharpedge_player_opportunity_attribution.py
+          python3 sharpedge_player_opportunity_attribution.py frozen-opportunity attribution-output research/sas_cle_propsmadness_zone_ranks_20261215.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sharpedge-player-opportunity-attribution-research-v1
+          path: attribution-output/
+          if-no-files-found: warn
