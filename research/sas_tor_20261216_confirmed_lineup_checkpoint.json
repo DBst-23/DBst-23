@@ -1,0 +1,80 @@
+{
+  "schema": "sharpedge.user_lineup_evidence.v1",
+  "matchup": "SAS@TOR",
+  "game_date_local": "2026-12-16",
+  "game_id": 21718283,
+  "source_type": "user_supplied_screenshot",
+  "source_displayed": "Confirmed Lineup",
+  "user_screenshot_original_publication_time": "unknown",
+  "assistant_observed_utc": "2026-12-17T00:22:48Z",
+  "tipoff_scheduled_utc": "2026-12-17T00:30:00Z",
+  "pre_tip_claim": "GitHub commit timestamp must be independently checked against scheduled tipoff; this document does not certify source publication time",
+  "spurs": {
+    "PG": "Dylan Harper",
+    "SG": "Stephon Castle",
+    "SF": "Julian Champagnie",
+    "PF": "Devin Vassell",
+    "C": "Victor Wembanyama"
+  },
+  "raptors": {
+    "PG": "Immanuel Quickley",
+    "SG": "RJ Barrett",
+    "SF": "A. Graves (as abbreviated in screenshot; identity not independently verified)",
+    "PF": "Scottie Barnes",
+    "C": "Jakob Poeltl"
+  },
+  "screenshot_out": {
+    "SAS": [
+      "De'Aaron Fox",
+      "Tobias Harris",
+      "Keldon Johnson",
+      "Luke Kornet",
+      "Jayden Quaintance"
+    ],
+    "TOR": [
+      "Jamison Battle",
+      "Trayce Jackson-Davis",
+      "Kawhi Leonard",
+      "Collin Murray-Boyles"
+    ]
+  },
+  "screenshot_market_display": {
+    "text": "LINE SAS -140 | SPREAD TOR -1.5 | O/U 217.5",
+    "status": "unverified_unpriced_secondary_screenshot_not_a_William_Hill_two_way_quote",
+    "ambiguity": "SAS -140 moneyline alongside TOR -1.5 spread appears inconsistent; do not use for edge, EV or no-vig computation"
+  },
+  "linked_verified_github_evidence": {
+    "daily_discovery_run": 49937578602,
+    "daily_discovery_artifact": 17062474514,
+    "daily_hunt_conclusion": "success",
+    "sastor_pre_tip_gate": {
+      "status": "scheduled",
+      "provisional_candidate_combinations": 11,
+      "blocked_candidate_combinations": 1,
+      "victor_wembanyama_injury_feed_status": "Available",
+      "jamison_battle_injury_feed_status": "Out"
+    },
+    "frozen_castle_monte_carlo_run": 49910738723,
+    "frozen_castle_monte_carlo_artifact": 17050028331,
+    "frozen_castle_scenario": "wembanyama_active_harper_active",
+    "historical_source_run": 49908366914,
+    "historical_source_artifact": 17050443642
+  },
+  "frozen_castle_assists_reference": {
+    "scenario": "wembanyama_active_harper_active",
+    "model_mean": 7.86,
+    "model_median": 7,
+    "prob_over_7_5": 0.497,
+    "prob_over_8_5": 0.392,
+    "qualification": "uncalibrated_25k_draws_illustrative_no_market_quote",
+    "updated_from_postgame_information": false
+  },
+  "provenance_limitations": [
+    "The lineup image was provided by the user; not authenticated against NBA official five just before opening tip.",
+    "No timestamp of the screenshot's publisher is available; only submission and GitHub commit timing can be established.",
+    "Final starters, late scratches and actual opening tip must be verified from the official NBA gamebook before eventual postmortem.",
+    "No model run was performed using the late lineup image; this checkpoints the frozen pregame model scenario only.",
+    "The screenshot's SAS -140 and TOR -1.5 values lack two-way prices, market type, operator and capture time; no betting edge.",
+    "Toronto SF A. Graves is a screen abbreviation; no person-ID match has been independently established."
+  ]
+}
