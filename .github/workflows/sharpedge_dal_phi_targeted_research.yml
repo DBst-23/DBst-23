@@ -9,9 +9,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: sharpedge-dal-phi-dec17-source
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   targeted_pull:
     runs-on: ubuntu-latest
@@ -28,6 +29,27 @@ jobs:
           assert s.TIP_UTC.isoformat() == "2026-12-18T00:00:00+00:00"
           assert len(s.USER_CONTEXT) >= 7
           print("DAL-PHI TARGETED RESEARCH CONFIG PASSED")
+          PY
+      - name: Recover complete raw pages from previous partial provider extraction
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '17092537707'
+          run-id: '50004732353'
+          github-token: ${{ github.token }}
+          path: source-cache
+      - name: Reuse raw original API pages without repeated trial requests
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          src=Path("source-cache")
+          dst=Path("research-output/dal_phi_20261217")
+          dst.mkdir(parents=True,exist_ok=True)
+          files=list(src.rglob("*_page_*.json"))
+          assert len(files)>=7,"missing original source pages"
+          for p in files:
+              shutil.copy2(p,dst/p.name)
+          print("CACHED SOURCE RESTORED",len(files),"pages")
           PY
       - name: Query DAL PHI latest L10 and season player team matchups
         env:
