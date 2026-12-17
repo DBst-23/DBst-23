@@ -1,0 +1,35 @@
+name: SharpEdge DAL PHI Offline Matchup Evidence Readback
+on:
+  push:
+    branches:
+      - sharpedge/dal-phi-targeted-research-20261217
+    paths:
+      - sharpedge_dal_phi_offline_readback.py
+      - .github/workflows/sharpedge_dal_phi_offline_readback.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch exact previously frozen DAL-PHI research artifact
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '17093073155'
+          run-id: '50005239852'
+          github-token: ${{ github.token }}
+          path: frozen-research
+      - name: Print precise season and recent player-zone matchup facts (no API calls)
+        run: |
+          python3 -m py_compile sharpedge_dal_phi_offline_readback.py
+          python3 - <<'PY'
+          from pathlib import Path
+          from sharpedge_dal_phi_offline_readback import main
+          matches=list(Path("frozen-research").rglob("dal_phi_targeted_research.json"))
+          assert len(matches)==1,"target research artifact unavailable"
+          main(matches[0])
+          PY
