@@ -119,8 +119,9 @@ def main():
         for team,tid in ids.items():
             games={}
             for g in history:
-                if g.get("season")!=SEASON or g["date"][:10]>=DATE or
-                   (g.get("status_state") or str(g.get("status","")).lower())!="final":continue
+                if (g.get("season")!=SEASON or g["date"][:10]>=DATE or
+                    (g.get("status_state") or str(g.get("status","")).lower())!="final"):
+                    continue
                 h=g["home_team"]["id"];v=g["visitor_team"]["id"]
                 if tid not in (h,v):continue
                 games[g["id"]]=g
