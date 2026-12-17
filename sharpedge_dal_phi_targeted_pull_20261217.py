@@ -43,6 +43,19 @@ def minutes(v):
             return int(arr[0])+(int(arr[1])/60 if len(arr)==2 else 0)
     return None
 def collect(path,params,label,strict=True):
+    # Reuse complete, source-frozen raw responses from the previous job instead
+    # of repeating successful API requests during the remaining trial period.
+    previous=sorted(ROOT.glob(label+"_page_*.json"),
+                    key=lambda p:int(p.stem.rsplit("_",1)[-1]))
+    if previous:
+        pages=[json.loads(p.read_text()) for p in previous]
+        req(all(isinstance(p.get("data"),list) and isinstance(p.get("meta"),dict)
+                for p in pages),"invalid cached API envelope")
+        req(pages[-1]["meta"].get("next_cursor") is None,
+            "incomplete cached API pagination: "+label)
+        values=[r for p in pages for r in p["data"]]
+        print("REUSE CACHED",label,len(values),"pages",len(pages),flush=True)
+        return values
     try:
         rows=api.collect(path,params,ROOT,label)
         print("FETCH",label,len(rows),flush=True)
@@ -65,7 +78,12 @@ def verify_rows(rows,selected,ids):
     for row in rows:
         g=row["game"]; p=row["player"];t=row["team"]
         gid=g["id"];pid=p["id"];tid=t["id"]
-        req(gid in selected and gid not in () and tid in ids.values(),"unrequested game/team")
+        req(gid in selected,"unrequested game")
+        # The /stats endpoint returns players from BOTH clubs in each game.
+        # Retain completeness, then skip the non-target opponent's players.
+        games.add(gid)
+        if tid not in ids.values():
+            continue
         req(g.get("season")==SEASON and g["date"][:10]<DATE,"data leakage")
         req((g.get("status_state") or str(g.get("status","")).lower())=="final",
             "non-final historical game")
