@@ -28,3 +28,32 @@
 Collect and reconcile each Dec 16 game box, IDs **21718277 (WAS@BOS), 21718288 (SAC@OKC), 21718282 (DAL@BKN), 21718281 (CLE@ORL), 21718283 (SAS@TOR), 21718289 (MIL@HOU)**. Add verified tracking/defender matchup and lineups. Freeze baseline; record raw pages and timestamps. No probability, simulation or EV claims without calibrated predictions and priced sportsbook snapshots.
 
 **Disposition:** DESCRIPTIVE_BASELINE_COMPLETE / SCHEME_UNVERIFIED / NO_QUALIFIED_BETTING_EDGE.
+
+## December 16 observed results — separate external box-score layer (not yet BALLDONTLIE-reconciled)
+
+**Added retrospectively after final scores became available.** This postgame section does not modify or relabel any historical input above. Observations below are sourced from the dated published final game boxes, **not** from the frozen BALLDONTLIE pregame artifact. Require a BALLDONTLIE postgame game-ID pull and reconciliation before labeling these records BDL-verified.
+
+| Player | PTS | REB | AST | FG | 3PT | FT | STL | BLK | TOV | MIN | PTS – baseline |
+|---|---:|---:|---:|---|---|---|---:|---:|---:|---:|---:|
+| Trae Young | 17 | 2 | 12 | 5-12 | 0-4 | 7-9 | 1 | 0 | 6 | 36 | -0.2 |
+| Shai Gilgeous-Alexander | 27 | 5 | 5 | 6-18 | 2-6 | 13-16 | 1 | 0 | 1 | 30 | -1.8 |
+| Kyrie Irving | 5 | 2 | 4 | 2-9 | 1-6 | 0-0 | 0 | 0 | 1 | 20 | -11.0 |
+| James Harden | 26 | 4 | 7 | 8-15 | 4-8 | 6-6 | 3 | 0 | 3 | 33 | +7.8 |
+| Victor Wembanyama | 26 | 16 | 3 | 10-20 | 2-7 | 4-4 | N/A | N/A | N/A | 27 | -12.0 |
+| Caleb Martin | 11 | 4 | 2 | 4-7 | 2-4 | 1-2 | 1 | 0 | 1 | 36 | +5.5 |
+| Tyler Herro | 15 | 2 | 1 | 5-18 | 3-10 | 2-3 | 0 | 1 | 3 | 28 | -2.8 |
+| Ryan Rollins | 16 | 3 | 4 | 6-10 | 1-3 | 3-3 | 1 | 1 | 5 | 23 | +4.4 |
+| Brayden Burries | 18 | 3 | 6 | 7-14 | 1-4 | 3-4 | 3 | 0 | 1 | 27 | +5.0 |
+| AJ Green | 8 | 5 | 1 | 2-5 | 2-4 | 2-2 | 1 | 0 | 0 | 16 | N/A |
+
+**External box score sources**:
+- [WAS 114 @ BOS 119 — Trae Young](https://www.statiqsports.com/games/nba/was-at-bos-2026-12-16)
+- [SAC 102 @ OKC 113 — Shai](https://www.statiqsports.com/games/nba/sac-at-okc-2026-12-16)
+- [DAL 124 @ BKN 118 — Kyrie and Caleb Martin](https://www.statiqsports.com/games/nba/dal-at-bkn-2026-12-16)
+- [CLE 130 @ ORL 112 — Harden](https://www.statiqsports.com/games/nba/cle-at-orl-2026-12-16)
+- [SAS 106 @ TOR 93 — Wembanyama](https://www.reuters.com/sports/basketball/victor-wembanyamas-26-points-16-rebounds-propel-spurs-past-raptors--flm-2026-12-17/) ([postgame stat-line discussion](https://www.reddit.com/r/sanantoniospurs/comments/1ym8h7p/game_thread_san_antonio_spurs_225_vs_toronto/))
+- [MIL 111 @ HOU 122 — four Bucks guards](https://www.statiqsports.com/games/nba/mil-at-hou-2026-12-16)
+
+**Descriptive diagnostic only**: Wembanyama +3.8 REB against his captured 12.2 baseline while scoring -12 PTS; Harden +7.8 PTS; Kyrie -11.0 PTS in just 20 minutes; Rollins/Burries scoring above baseline, Herro below. None of these differences proves the opposition actually used the screenshot's scheme or that scheme *caused* the observed result.
+
+**Current status:** postgame external boxes compared to BDL historical baseline; BDL same-game reconciliation and scheme tracking pending. Probability distribution, odds edge and EV **not established**.
