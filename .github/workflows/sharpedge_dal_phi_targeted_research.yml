@@ -1,0 +1,42 @@
+name: SharpEdge DAL PHI Targeted BALLDONTLIE Research 2026-12-17
+on:
+  push:
+    branches:
+      - sharpedge/dal-phi-targeted-research-20261217
+    paths:
+      - sharpedge_dal_phi_targeted_pull_20261217.py
+      - .github/workflows/sharpedge_dal_phi_targeted_research.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sharpedge-dal-phi-dec17-source
+  cancel-in-progress: false
+jobs:
+  targeted_pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 19
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Python and freeze source script before event tip
+        run: |
+          python3 -m py_compile sharpedge_dal_phi_targeted_pull_20261217.py
+          python3 - <<'PY'
+          import sharpedge_dal_phi_targeted_pull_20261217 as s
+          assert s.DATE == "2026-12-17"
+          assert s.END == "2026-12-16"
+          assert s.TIP_UTC.isoformat() == "2026-12-18T00:00:00+00:00"
+          assert len(s.USER_CONTEXT) >= 7
+          print("DAL-PHI TARGETED RESEARCH CONFIG PASSED")
+          PY
+      - name: Query DAL PHI latest L10 and season player team matchups
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+        run: |
+          python3 -u sharpedge_dal_phi_targeted_pull_20261217.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sharpedge-dal-phi-20261217-targeted-raw-and-research
+          path: research-output/dal_phi_20261217/
+          if-no-files-found: warn
