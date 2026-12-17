@@ -73,6 +73,39 @@ def main(path):
     print("AVAILABILITY",
           {p["name"]:p.get("injury_feed_statuses") for p in profiles if p.get("injury_feed_statuses")},
           flush=True)
+    # Track the Dallas frontcourt role change WITHOUT assuming causality.
+    pj=next((p for p in profiles if p["name"]=="P.J. Washington" and p["team"]=="DAL"),None)
+    if pj:
+        played={x["game_id"] for x in pj["game_logs"]}
+        scheduled=set(teams["DAL"]["latest_game_ids"])
+        off=scheduled-played
+        print("PJ_WASHINGTON_SPLIT","in_last10",len(played & scheduled),
+              "absent_last10",len(off),"absent_game_ids",sorted(off),flush=True)
+        for name in ("Cooper Flagg","Daniel Gafford","Kyrie Irving","Naji Marshall","Morez Johnson","Zaccharie Risacher"):
+            p=next((p for p in profiles if p["name"]==name and p["team"]=="DAL"),None)
+            if not p:continue
+            for label,pool in (("PJ_played",[x for x in p["game_logs"] if x["game_id"] in played]),
+                               ("PJ_absent",[x for x in p["game_logs"] if x["game_id"] in off])):
+                if pool:
+                    print("PJ_SPLIT",name,label,"n",len(pool),
+                          {metric:round(sum(x.get(metric,0) for x in pool)/len(pool),2)
+                           for metric in ("minutes","pts","reb","ast","fga","fg3a")},
+                           flush=True)
+    for name,stat,lines in (
+        ("Cooper Flagg","pts",[23.5,25.5,27.5,29.5,31.5,33.5]),
+        ("Daniel Gafford","pts",[9.5,11.5,13.5,15.5]),
+        ("Tyrese Maxey","fg3m",[0.5,1.5,2.5,3.5]),
+        ("VJ Edgecombe","ast",[3.5,4.5,5.5,6.5]),
+        ("VJ Edgecombe","pts",[9.5,11.5,13.5,15.5])):
+        p=next((p for p in profiles if p["name"]==name),None)
+        sim=p.get("l10_historical_bootstrap",{}).get(stat) if p else None
+        if sim:
+            pmf={int(k):v for k,v in sim["pmf"].items()}
+            print("RESEARCH_PROBABILITY",name,stat,"n",sim["sample_n"],
+                  "mean",sim["mean"],"median",sim["median"],
+                  "illustrative_lines",[(v,round(sum(p for k,p in pmf.items() if k>v),3))
+                                         for v in lines],
+                  "NOT_REAL_SPORTSBOOK_NOT_MATCHUP_ADJUSTED",flush=True)
     print("REVIEW PASS — all figures are historical observations or explicitly descriptive L10 resamples",flush=True)
 if __name__=="__main__":
     main(sys.argv[1])
