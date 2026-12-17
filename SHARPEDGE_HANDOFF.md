@@ -1,6 +1,6 @@
 # SharpEdge — rolling project handoff
 
-**Checkpoint:** 2026-12-17 (UTC) | **Handoff format:** v1.0  
+**Checkpoint:** 2026-12-17 09:00 UTC session reconciliation (game-day availability pending) | **Handoff format:** v1.0  
 **Canonical location:** `main:SHARPEDGE_HANDOFF.md`  
 **Status:** Research and validation; no new production or wagering authorization.
 
@@ -8,7 +8,7 @@
 
 **Current focus:** NBA defensive vulnerability × offensive compatibility, with matchup-first player-opportunity research. The matchup determines the player, not the reverse.
 
-**Exact next action:** Reuse the existing DAL @ PHI targeted research artifact and offline readback (section 3). Recheck official game status, current roster/injury reports and lineup evidence before any prospective forecast. If the game has started, switch to a clearly labeled live or retrospective workflow; do not backdate a forecast. Do not repeat the historical pull merely to recover context.
+**Exact next action:** Obtain and verify the newest official Dallas and Philadelphia game-day injury/starting-lineup reports for December 17, then freeze a timestamped availability scenario for Flagg points, Edgecombe assists and conditional Risacher workload. Reuse DAL@PHI artifact 17093073155 and offline readback 50006019139; no repeat provider historical pulls. Only after availability verification, capture paired exact sportsbook lines/prices with timestamps; no wagers or model calibration assumed. If tip has passed, label research live/retrospective rather than backdating.
 
 **Opening prompt for a fresh ChatGPT workspace:**
 
@@ -48,6 +48,15 @@ Scheduled tip recorded in PR #103: 2026-12-18 00:00 UTC (December 17, 4 PM Pacif
 - [Recorded matchup audit and descriptive outputs](https://github.com/DBst-23/DBst-23/pull/103#issuecomment-7799401613): Flagg points/rim opportunities, Edgecombe assists, Risacher workload conditional on official Washington availability. Existing 25k historical bootstraps are descriptive, not calibrated matchup probabilities. Do not treat positional screenshots as verified coverage data.
 - No verified two-sided market prices or qualified edge established at this checkpoint.
 - Review blocker: [Codex P1 finding](https://github.com/DBst-23/DBst-23/pull/103#discussion_r4958907730) remains unresolved (outdated thread). Latest inspected `verify_rows` skips non-target opponent players after validating requested game ID. Verify target-team/game completeness, chronology, duplicate detection and tests before resolving or merging; do not equate successful run with full review clearance.
+
+
+### December 17 workspace reconfirmation
+
+- Confirmed `main` head `6ef2b83e777cb1a1846046934cfbf996cd8d8f07` at reconciliation, including this canonical handoff; PR #103 remains open at `3372bfa551f7cf4287b88505df0f999f951e5be9`.
+- Latest DAL@PHI targeted run 50005239852 and offline readback 50006019139 completed successfully. Artifact 17093073155 remains unexpired, as independently checked this session. No new API calls were initiated in this workspace recovery.
+- Official NBA 2026-12-17 00:00 ET injury report corroborates DAL@PHI at 7 PM ET and lists PHI Brown/Wade/Philon questionable, Hukporti out; DAL NOT YET SUBMITTED. This is a timestamped snapshot, **not** final game-day availability or a confirmed starting lineup. Source: https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-17_12_00AM.pdf
+- Reviewed user-supplied Prep Madness season/L10/L5 zone and positional evidence. Preserve as screenshot-derived hypotheses; do not assume rank direction or lineup confirmation. The frozen matchup audit favors research on Flagg points/rim attempts, Edgecombe assists, then Risacher minutes/points conditional on Washington's confirmed status.
+- PR #103 Codex P1 target/opponent verification finding remains unresolved despite successful offline workflow. Verify full per-game team/row completeness and duplicate/chronology safeguards before merging. No verified William Hill prices, qualified edge, or production release at this checkpoint.
 
 ## 4. Completed evidence and pending research
 
