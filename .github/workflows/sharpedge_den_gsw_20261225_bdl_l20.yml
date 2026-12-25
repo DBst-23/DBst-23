@@ -1,0 +1,36 @@
+name: SharpEdge DEN GSW Christmas BDL Player L20
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/sharpedge_den_gsw_20261225_bdl_l20.yml
+permissions:
+  contents: read
+concurrency:
+  group: sharpedge-den-gsw-20261225-bdl-l20
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile source
+        run: python3 -m py_compile sharpedge_den_gsw_20261225_bdl_l20.py sharpedge_defensive_vulnerability.py
+  extract:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 19
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull authenticated BALDONTLIE individual L20 before Christmas day
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+        run: python3 -u sharpedge_den_gsw_20261225_bdl_l20.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: den-gsw-20261225-bdl-player-l20
+          path: research-output/den_gsw_20261225_player_l20/
+          if-no-files-found: warn
